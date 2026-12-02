@@ -1,3 +1,17 @@
+# Frontier AI compute is outgrowing government oversight
+
+UC San Diego DSC 106 final project. Valmik Nahata, Varun Sinha, Rishab Kolan, Rishil Chintalapati.
+
+- [Website](https://vsinha99.github.io/dsc106-final-project/)
+- [Earlier prototype, "Where AI Chips Go"](https://vsinha99.github.io/dsc106-final-project/prototype/) (source in `prototype/`)
+- [Official assignment](https://dsc106.com/projects/final_project/)
+
+An interactive article built with D3 on Epoch AI's chip-import, frontier data-centre and AI-model data. To run it locally, serve the repository root over HTTP (for example `python3 -m http.server 8790`) and open <http://127.0.0.1:8790/>. There is no build step. D3, topojson-client and the Natural Earth country outlines are bundled in `vendor/`; the US state outlines, two Wikimedia Commons photographs and the Esri Wayback satellite tiles load from their public hosts at run time.
+
+---
+
+The notes below describe the earlier prototype, now in `prototype/`.
+
 # Where AI Chips Go
 
 **Where do AI chips go, and how much can trade records tell us?**

@@ -1,76 +1,272 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore where AI chips are estimated to arrive, how chip counts differ from computing power, and what customs records can and cannot tell us.">
-  <title>Where AI Chips Go</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontier AI compute is outgrowing government oversight</title>
+<meta name="description" content="Since the end of 2023 the world's AI compute has grown more than twentyfold. Using Epoch AI's chip-import, data-centre and model data, we measure how much of it any binding government rule reaches, and how quickly the capabilities it produces move beyond those rules.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%275%27 y=%2718%27 width=%275%27 height=%279%27 rx=%271%27 fill=%27%23fca50a%27/%3E%3Crect x=%2713%27 y=%2711%27 width=%275%27 height=%2716%27 rx=%271%27 fill=%27%23dd513a%27/%3E%3Crect x=%2721%27 y=%275%27 width=%275%27 height=%2722%27 rx=%271%27 fill=%27%23450a69%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap">
+<link rel="stylesheet" href="css/p3.css?v=16">
+<link rel="stylesheet" href="css/oversight.css?v=71">
 </head>
 <body>
-<a class="skip" href="#explore">Skip to the interactive charts</a>
-<header class="site-header shell">
-  <a class="wordmark" href="#"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 1v6m10-6v6M11 25v6m10-6v6M1 11h6m-6 10h6m18-10h6m-6 10h6" stroke="currentColor" stroke-width="2"/><rect x="12" y="12" width="8" height="8" fill="currentColor"/></svg> Where AI Chips Go</a>
-  <nav aria-label="Article"><a href="#explore">Explore the estimates</a><a href="#uncertainty">Read the ranges</a><a href="#methods">Sources & methods</a></nav>
+<div class="topbar"><span class="brand"><b>DSC 106</b> Final Project</span></div>
+<div class="wrap">
+
+<header class="hero">
+  <div class="hero-text">
+    <p class="crumbs"><a href="https://dsc106.com/projects/final_project/">Final project</a><span class="chev">&rsaquo;</span><span>Epoch AI chip imports</span></p>
+    <h1>Frontier AI compute is outgrowing government oversight</h1>
+    <p class="meta">November 2026 &middot;<br>Valmik Nahata, Varun Sinha, Rishab Kolan and Rishil Chintalapati, UC San Diego</p>
+  </div>
+  <div class="hero-img"><svg id="hero-map" role="img" aria-label="Illustration of a frontier AI data-centre campus: four data halls with rooftop cooling, generator yards and a substation"></svg></div>
 </header>
+
+<div class="layout">
 <main>
-  <section class="hero shell">
-    <p class="eyebrow">An explorable explanation · Initial prototype</p>
-    <h1>Where AI<br>chips <em>go.</em></h1>
-    <div class="hero-bottom"><p class="dek">Where do AI chips go, and how much can trade records tell us?</p><p class="hero-context">A shipment is a clue, not a complete picture. Follow the estimates from customs records to chip counts—and see what changes when we count computing power instead.</p></div>
-    <p class="byline">Valmik Nahata · Varun Sinha · Rishab Kolan · Rishil Chintalapati <span>UC San Diego · DSC 106</span></p>
-    <div class="opening-finding" id="opening-finding"><p>Loading the Epoch AI estimates…</p></div>
-  </section>
 
-  <section class="context shell section-rule" aria-labelledby="context-title">
-    <div><p class="eyebrow">The clue</p><h2 id="context-title">One shipment.<br>Two records.<br>An incomplete picture.</h2></div>
-    <div class="context-copy"><p>Hardware leaving Taiwan appears in export records and again in import records. But the agencies can classify the same hardware differently. In our proposal’s Taiwan–U.S. example, the four hardware categories roughly agree in total while differing sharply one by one.</p><p>Epoch AI combines customs records with chip-sales estimates, accounts for re-exports, and estimates the AI-specific portion of hardware trade. <strong>These are estimated arrivals, not a census of chips running in data centers.</strong></p><p class="small">An H100-equivalent (H100e) expresses computing power relative to an NVIDIA H100. A chip count weights every chip equally; an H100e estimate does not. <a href="https://epoch.ai/data/ai-chip-imports-documentation/methodology">Read Epoch AI’s methodology.</a></p></div>
-  </section>
+<p class="lede">The world's AI computing power has grown more than twentyfold since the end of 2023, and a growing share of it sits in a few dozen very large data centres. Using Epoch AI's estimates of chip imports, satellite records of 99 facilities and the training compute of 1,232 models, we measure how much of this compute any binding government rule can see. The answer has fallen from 13% at the end of 2024 to none, while the rules that remain apply to models at release, about six months before their capabilities are available in open weights.</p>
 
-  <section id="explore" class="shell section-rule" aria-labelledby="explore-title">
-    <div class="section-heading"><div><p class="eyebrow">The exploration</p><h2 id="explore-title">Same quarter.<br>Different yardstick.</h2></div><p>Select a quarter, then switch the measure. Compare new arrivals during that quarter, or arrivals accumulated since 2022. Select a bar to inspect a destination.</p></div>
-    <p id="load-error" role="alert" hidden></p>
-    <div class="chart-panel">
-      <div class="controls">
-        <label>Quarter<select id="quarter" disabled aria-controls="ranking-chart uncertainty-chart trend-chart"></select></label>
-        <label>Time window<select id="scope" disabled><option value="quarterly">Arriving this quarter</option><option value="cumulative">Arrived since 2022</option></select></label>
-        <fieldset id="metric-controls" disabled><legend>Measure</legend><div class="segmented"><label><input type="radio" name="metric" value="compute" checked><span>Computing power <small>H100e</small></span></label><label><input type="radio" name="metric" value="units"><span>Chip units</span></label></div></fieldset>
-      </div>
-      <div class="chart-heading"><h3 id="ranking-title">Estimated arrivals by destination</h3><p id="view-status" role="status" aria-live="polite"></p></div>
-      <div id="ranking-chart" class="chart" aria-label="Interactive destination ranking"></div>
-      <p id="ranking-note" class="chart-note"></p>
-      <p class="small">Top 10 named destinations, re-sorted for each view. Shares use all destination rows, including Unspecified. The European Union is one destination; its member states are not added again. Hover, tap, or focus a bar for details.</p>
-      <div class="destination-detail">
-        <label>Look more closely<select id="destination" disabled></select></label>
-        <div id="destination-summary" aria-live="polite"></div>
-      </div>
-      <details class="data-details"><summary>Read the chart as a data table</summary><div class="table-scroll"><table><caption id="table-caption"></caption><thead><tr><th scope="col">Destination</th><th scope="col">Estimate</th><th scope="col">Share</th><th scope="col">Low</th><th scope="col">High</th></tr></thead><tbody id="ranking-table"></tbody></table></div></details>
-    </div>
-  </section>
+<nav class="toc toc-inline" aria-label="Contents"><p class="quick-title">Contents</p><ol><li><a href="#challenge">Oversight depends on compute</a></li><li><a href="#landscape">Compute grew twentyfold</a></li><li><a href="#coverage">Visible compute fell to zero</a></li><li><a href="#training">Rules on models</a></li><li><a href="#thresholds">Thresholds are overtaken</a></li><li><a href="#escape">Capabilities reach open models</a></li><li><a href="#hosting">Where open models run</a></li><li><a href="#gov">What each rule reaches</a></li><li><a href="#recs">Recommendations</a></li><li><a href="#appendix">Appendix</a></li><li><a href="#method">Data and method</a></li></ol></nav>
 
-  <section id="uncertainty" class="shell section-rule" aria-labelledby="uncertainty-title">
-    <div class="section-heading"><div><p class="eyebrow">The complication</p><h2 id="uncertainty-title">A rank is not<br>a certainty.</h2></div><p>A dot looks precise. The range around it tells a more cautious story. Here are the seven leading non-U.S. destinations in the same selected view, with the U.S. omitted to keep smaller differences visible.</p></div>
-    <div class="chart-panel"><div class="chart-heading"><h3 id="range-title">Publisher estimates and ranges</h3><p><span class="range-key" aria-hidden="true"></span> Low–high range · dot = main estimate</p></div><div id="uncertainty-chart" class="chart"></div><p class="chart-note" id="range-note"></p><p class="small">Lines use the CSV’s published low and high values directly. They are not conventional statistical confidence intervals. Overlap suggests a ranking deserves caution; it is not a formal test of a difference. Range endpoints are never added across destinations or quarters.</p></div>
-  </section>
+<section id="challenge">
+  <h2 class="sec">Oversight of frontier AI depends on seeing compute</h2>
+  <p>Most proposals for governing advanced AI assume that a government can identify who is able to train the most capable models. Pre-deployment testing by AI security institutes, incident reporting, compute thresholds written into law and any future verification of international agreements all start from that assumption. Training compute is the natural place to look: frontier runs need tens of thousands of specialised chips in a single facility for months, and the compute used to train frontier language models has grown about fivefold a year since 2020<a class="cite" href="#r18">18</a>.</p>
+  <p>For one year the United States had a legal basis for this kind of visibility. Executive Order 14110 required companies to report any computing cluster above 10<sup>20</sup> operations per second and any training run above 10<sup>26</sup> operations to the Department of Commerce<a class="cite" href="#r1">1</a>, and Commerce proposed parallel know-your-customer rules for cloud providers<a class="cite" href="#r17">17</a>. The order was revoked on 20 January 2025<a class="cite" href="#r2">2</a>. Its successor, signed on 2 June 2026, offers developers an opt-in, thirty-day review before release and creates no reporting duty<a class="cite" href="#r3">3</a>. A separate rule issued in January 2025, the AI Diffusion Rule, would have controlled exports of advanced chips worldwide and of the weights of the most capable closed models; it was rescinded on 13 May 2025, two days before companies had to comply<a class="cite" href="#r21">21</a>. Elsewhere, the rules that now exist apply to models rather than to compute. The EU AI Act requires providers to notify the Commission of any model trained with more than 10<sup>25</sup> operations, a duty the AI Office could enforce only from 2 August 2026<a class="cite" href="#r4">4</a><a class="cite" href="#r14">14</a>; California's SB 53 and South Korea's AI Basic Act attach obligations at 10<sup>26</sup><a class="cite" href="#r5">5</a><a class="cite" href="#r6">6</a>.</p>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 1</p>
+    <div class="fig-stage chart" id="timeline-wrap"><svg id="timeline" role="img" aria-label="Timeline of binding and voluntary rules on frontier AI compute and models, 2023 to 2027"></svg></div>
+    <figcaption><b>Figure 1.</b> Rules that reach frontier compute or frontier models, shown over the period each applies. The hatched bar is voluntary. The appendix gives our coding of each instrument.</figcaption>
+  </figure>
+  <p>We ask how much of the world's frontier compute, and of the models trained with it, these rules can see. We combine Epoch AI's estimates of AI chips imported by 220 countries, built from customs records and reconciled against chip sales<a class="cite" href="#r7">7</a>, with its satellite-based records of 99 frontier data centres<a class="cite" href="#r8">8</a>, its database of 1,232 dated training runs<a class="cite" href="#r9">9</a>, benchmark results for open and closed models, and OpenRouter's public list of model hosts. Throughout, black marks compute or models covered by a binding government duty, and the crimson scale shows quantities of compute. Computing power is measured in H100-equivalents, the output of one Nvidia H100 chip, which is the unit Epoch uses across its datasets.</p>
+  <figure class="fig fig-full photo">
+    <p class="fig-k">Figure 2</p>
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/NVIDIA_H100_%28%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan%29_004.png/1920px-NVIDIA_H100_%28%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan%29_004.png" alt="Four Nvidia H100 accelerator cards standing in a row" loading="lazy">
+    <figcaption><b>Figure 2.</b> Four Nvidia H100 accelerators. Epoch measures AI computing power in H100-equivalents, the output of one of these chips; the largest facility in this article holds about 1.5 million. Photo: 极客湾 Geekerwan, <a href="https://commons.wikimedia.org/wiki/File:NVIDIA_H100_(%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan)_004.png">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>; cropped.</figcaption>
+  </figure>
+</section>
 
-  <section class="shell section-rule" aria-labelledby="trend-title"><div class="section-heading"><div><p class="eyebrow">The longer view</p><h2 id="trend-title">The picture keeps moving.</h2></div><p id="trend-description">Quarterly arrivals across all destinations. Select a point to explore that quarter in the charts above.</p></div><div class="chart-panel"><div id="trend-chart" class="chart"></div><p id="trend-note" class="small"></p></div></section>
+<section id="landscape">
+  <h2>Compute has grown twentyfold and gathered in a few dozen sites</h2>
+  <p>The world held about 1.2 million H100-equivalents of AI computing power at the end of 2023 and 27.4 million by mid-2026, 72% of it in the United States. Epoch's satellite survey places 44% of that total in 99 facilities. The distribution is steep. Fourteen sites, twelve in the United States and two in Malaysia, could each train a model the size of GPT-6 Astra, the largest published run at 9.4&times;10<sup>26</sup> operations, within 100 days. Epoch's analysis of AI supercomputers finds the same pattern from a different source: the performance of the leading systems has grown about 2.5 times a year, and private companies now own about 80% of the total<a class="cite" href="#r16">16</a>. In the map below, shading shows where computing power concentrates, each circle is one data centre, sized by its computing power, and thin arcs join the sites run by the same company. Press play to watch the build-out from January 2023, or drag across the bars beneath the map, which show the capacity added each month. Hover a site, or a company in the bar above them, to trace its network.</p>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 3</p>
+    <div class="fig-toolbar"><button class="play" id="f1-play" aria-label="Play"></button><span class="rp-date" id="f1-date"></span><div class="seg" id="f1-view" role="group" aria-label="Map view"></div></div>
+    <p class="fig-stat" id="f1-stat"></p>
+    <div class="fig-stage chart" id="f1-wrap"><svg id="f1" role="img" aria-label="Map of frontier AI data centres, shaded by concentration of computing power, with each facility as a circle sized by computing power and arcs joining sites of the same company"></svg></div>
+    <div class="chart rp-tl"><svg id="f1-tl" role="slider" aria-label="Share of computing power by company, and capacity added each month; drag to choose a month"></svg></div>
+    <div class="legend" id="f1-legend"></div>
+    <figcaption><b>Figure 3.</b> Computing power in Epoch's Frontier Data Centers hub in the selected month. The shaded surface and its contour lines show where it concentrates; each circle is one data centre, sized by computing power, with a heavier outline above the former US reporting threshold of 10<sup>20</sup> operations per second and filled black while it was reporting to a government. Arcs join each company's sites to its largest. Beneath the map: each company's share of the total, and the capacity added in each month.</figcaption>
+  </figure>
+  <p>From the ground, the build-out is a series of construction sites on former farmland and industrial parks. Archived satellite imagery shows how fast they rise. The Stargate campus at Abilene, Texas, which OpenAI uses and Oracle operates, was open scrubland in early 2023; by late 2026 it held about a million H100-equivalents, more than all the AI compute in the world at the end of 2023. Drag the divider to compare.</p>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 4</p>
+    <div class="ex-controls"><div class="ex-ctl"><span class="ctl-lab">Site</span><div class="seg" id="sat-site" role="group" aria-label="Site"></div></div></div>
+    <p class="fig-stat" id="sat-stat"></p>
+    <div class="sat" id="sat-wrap" role="img" aria-label="Satellite imagery of a data centre site before construction and today, with a draggable divider"></div>
+    <figcaption><b>Figure 4.</b> The same ground before construction (left) and in November 2026 (right). Drag the divider. Computing power from Epoch's Frontier Data Centers hub. Imagery: Esri World Imagery Wayback; sources Maxar, Earthstar Geographics.</figcaption>
+  </figure>
+</section>
 
-  <section class="takeaway shell section-rule"><p class="eyebrow">What to take away</p><h2>Count the chips.<br>Then question the count.</h2><p>Trade records help us estimate where AI hardware arrives, <strong>and</strong> those estimates reveal large differences between destinations. <strong>But</strong> hardware models, trade classifications, and allocation assumptions change what those numbers mean. <strong>Therefore</strong>, compare both chip units and computing power, and read the uncertainty before treating a ranking as settled.</p></section>
+<section id="coverage">
+  <h2>The share of compute any government can see has fallen to zero</h2>
+  <p>The US reporting duty began on 26 January 2024, when the Department of Commerce sent a mandatory survey under the Defense Production Act to the companies it identified as developing frontier models or large computing clusters<a class="cite" href="#r19">19</a>. Two kinds of company had to report: developers training a model with more than 10<sup>26</sup> operations, and owners of a computing cluster able to perform more than 10<sup>20</sup> operations per second over a fast network<a class="cite" href="#r1">1</a>. In September 2024 the Bureau of Industry and Security proposed making the reports quarterly and estimated that no more than fifteen companies would cross the thresholds<a class="cite" href="#r20">20</a>. Executive Order 14148 revoked the underlying order on 20 January 2025, before the quarterly rule was finalised<a class="cite" href="#r2">2</a>.</p>
+  <figure class="fig fig-full illus">
+    <p class="fig-k">Figure 5</p>
+    <div class="fig-stage chart" id="cluster-wrap"><svg id="cluster" role="img" aria-label="Cutaway illustration of a data hall: rows of accelerator racks, an overhead network fabric, liquid cooling loops, chillers and a substation, with a detail view of one server"></svg></div>
+    <ol class="parts" id="cluster-parts"></ol>
+    <figcaption><b>Figure 5.</b> What a cluster above the former threshold contains. The threshold of 10<sup>20</sup> operations per second corresponds to about 50,000 H100s working as one machine, joined by a network fast enough to train a single model. Hover a numbered part, or its entry in the list, to isolate it.</figcaption>
+  </figure>
+  <p>For its first five months the duty reached no facility at all: none in Epoch's records exceeded the cluster threshold until June 2024, when one at QTS's campus in Richmond, Virginia, crossed it. By the end of the year nine facilities had, eight of them in the United States, holding 13% of the world's AI compute. That was the high point. Over the next eighteen months the share of world compute in facilities above the same threshold tripled, to 43%, while the share reporting to any government fell to zero.</p>
+  <p>Behind the share is a short list of buildings and companies. In November 2026 the 65 facilities above the threshold held 15.7 million H100-equivalents, twenty times the total at revocation, operated by at least twelve named companies. A single site, xAI's Colossus 2 in Memphis, holds nearly twice the computing power of all nine facilities that were reportable at the end of 2024. The figure below places each of those 65 facilities on the day it crossed the threshold, sized by its computing power today. The nine black circles crossed while the duty applied. Behind them, the shaded area is the total computing power above the threshold, and the black sliver at its base is the part that reported. Hover across the chart to count the facilities at any date, hover a circle for its details, or size the circles by their power on the day they crossed.</p>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 6</p>
+    <div class="ex-controls"><div class="ex-ctl"><span class="ctl-lab">Circles</span><div class="seg" id="f2-size" role="group" aria-label="Circle size"></div></div></div>
+    <div class="fig-stage chart" id="f2-wrap"><svg id="f2" role="img" aria-label="Each facility above the former US threshold placed at the date it crossed, sized by computing power, over the total computing power above the threshold"></svg></div>
+    <div class="legend" id="f2-legend"></div>
+    <figcaption><b>Figure 6.</b> The 65 facilities in Epoch's Frontier Data Centers hub that crossed the former US threshold of 10<sup>20</sup> operations per second by November 2026, each placed at the date it crossed and sized by its computing power. Black circles crossed while the US reporting duty applied. The shaded area is the total computing power in facilities above the threshold; the black area at its base is the part that reported to a government.</figcaption>
+  </figure>
+</section>
 
-  <section id="methods" class="shell section-rule methods" aria-labelledby="methods-title"><div><p class="eyebrow">Behind the estimates</p><h2 id="methods-title">Sources & methods</h2></div><div>
-    <p>Source: <a href="https://epoch.ai/data/ai-chip-imports">Epoch AI, Data on AI chip imports</a>, November 12, 2026 release, downloaded November 18, 2026. The bundled destination CSV contains 3,960 rows and 32 columns: 220 destination labels across 18 quarters, from 2022 Q1 through 2026 Q2. Data credited to Epoch AI under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-    <details><summary>How we calculate the views</summary><p>The quarterly view reads the “Quarterly number of units” or “Quarterly compute capacity (H100e)” column. The cumulative view reads the corresponding “Cumulative” column at the selected quarter. We do not sum cumulative records over time. Totals sum the selected estimate once per destination. A destination’s share is its estimate divided by that total, including Unspecified; the ranking omits Unspecified as it is not a location. The time series always shows quarterly totals, even when the ranking is cumulative.</p><p>The dataset reports the EU as a bloc and contains no separate EU-member rows. We retain the publisher’s destination labels instead of regrouping overlapping regions. Blank numeric fields remain missing rather than becoming zero. Fractional chip units reflect estimates; displayed values and percentages are rounded only for readability.</p></details>
-    <details><summary>What these records cannot establish</summary><p>Estimated arrivals are not the same as installed or operational computing capacity. Hardware can move onward, and the accumulated series does not deduct retirement or later relocation. Model mixes within destinations are inferred. The publisher distinguishes conditional model intervals from structural alternatives and notes that some reporting, timing, and allocation errors remain uncovered. We use the exported low–high fields without assigning them a confidence level or inventing a joint distribution.</p><p>The current methodology page contains some summary values that differ slightly from this CSV snapshot. All charts here use the bundled CSV, which reproduces the proposal’s quarterly figures. Consult the <a href="https://epoch.ai/data/ai-chip-imports-documentation/methodology">full methodology</a> for assumptions and limitations.</p></details>
-    <p class="source-links"><a href="data/ai_chip_trade_by_country.csv" download>Download the source CSV</a><a href="https://epoch.ai/data/ai_chip_trade/ai_chip_trade_by_country.csv">Publisher CSV</a><a href="https://github.com/vsinha99/dsc106-final-project">Project source</a></p>
-  </div></section>
+<section id="training">
+  <h2>Rules on models reached under half of the largest training runs</h2>
+  <p>Rules that apply to models have fared better, but they arrived after most large runs. Epoch has estimated the training compute of 1,232 models released since 2018, and the largest run has grown by a factor of about 100,000 over that period. Twenty-eight runs exceed 10<sup>25</sup> operations. Thirteen of them faced a binding notification or evaluation duty when released, eleven under the EU AI Act after August 2025. None of the four runs above 10<sup>26</sup> was released while the US reporting duty applied: Grok 3, GPT-4.5 and Grok 4 followed its revocation, and only GPT-6 Astra falls under the EU, Californian and Korean rules. The EU AI Office sent its first formal requests for information to frontier developers on 29 August 2026, four weeks after its enforcement powers began<a class="cite" href="#r14">14</a>. Select a rule to see its window and threshold and the runs it reached.</p>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 7</p>
+    <div class="ex-controls"><div class="ex-ctl"><span class="ctl-lab">Rule</span><div class="seg" id="f3-pick" role="group" aria-label="Rule"></div></div></div>
+    
+    <p class="fig-stat" id="f3-stat"></p>
+    <div class="fig-stage chart" id="f3-wrap"><svg id="f3" role="img" aria-label="Scatter of 1,232 training runs by release date and training compute, with legal thresholds"></svg></div>
+    <div class="legend" id="f3-legend"></div>
+    <figcaption><b>Figure 7.</b> Every model in Epoch's database with a release date and a training-compute estimate, January 2018 to November 2026, on a log scale, over a smoothed surface of where runs cluster. The 28 runs above 10<sup>25</sup> operations glow, and fill black when the selected rule applied at release; the black bar along the top marks the rule's period in force and the solid segment its threshold. The black line traces the largest run to date.</figcaption>
+  </figure>
+</section>
 
-  <section id="progress" class="shell section-rule" aria-labelledby="progress-title"><p class="eyebrow">Initial prototype · November 18, 2026</p><h2 id="progress-title">Prototype Progress and Challenges</h2><div class="progress-grid">
-    <article><h3>What have you done so far?</h3><p>We have built an interactive article around the same research question and Epoch AI dataset used in our proposal. We checked the destination CSV, separated quarterly arrivals from cumulative estimates, and kept the unspecified destination in the share denominator. The main D3 chart now lets readers choose a quarter, switch between chip units and H100-equivalent computing power, and inspect individual destinations. A linked dot-and-range chart shows the publisher’s uncertainty bounds, while a quarterly time series puts the selected period in context. We also added source notes, keyboard-accessible chart details, and a data table so readers can check what the visual marks represent.</p></article>
-    <article><h3>What will be the most challenging part of your project to design and why?</h3><p>The hardest part will be helping readers understand uncertainty without making every comparison feel meaningless. The estimates depend on customs classifications, re-export adjustments, and assumptions about which chip models reach each destination. We need to explain why a place can have a larger share of chip units than computing power while making clear that the model mix is inferred rather than directly observed. Keeping small destinations readable beside the much larger United States estimate is another design challenge, especially on phones. For the final version, we plan to test the narrative with readers and refine the annotations so that overlapping ranges and uncertain rankings are difficult to overlook.</p></article>
-  </div></section>
+<section id="thresholds">
+  <h2>Fixed thresholds are overtaken within months</h2>
+  <p>Compute thresholds were set to capture a handful of frontier developers, and they stay fixed while the capacity to exceed them spreads. At the start of 2024, four tracked facilities could perform a 10<sup>26</sup>-operation run within 100 days. By November 2026, seventy-five could, and at the EU's threshold of 10<sup>25</sup> the count rose from seven to seventy-seven. A rule that names a fixed number of operations therefore reaches a growing set of operators each year, while the systems at the frontier move further above it.</p>
+    <p>The arithmetic behind these counts starts with a single chip. One H100 performs about 989 trillion 16-bit operations per second. At the 40% utilisation typical of large training runs it delivers about 3.4&times;10<sup>21</sup> operations in 100 days, so a 10<sup>25</sup>-operation run needs about 2,900 of them working together, and a 10<sup>26</sup>-operation run about 29,000.</p>
+  <figure class="fig fig-full illus">
+    <p class="fig-k">Figure 8</p>
+    <p class="fig-stat">One H100 performs <b>989 trillion</b> 16-bit operations per second</p>
+    <div class="fig-stage chart" id="chip-wrap"><svg id="chip" role="img" aria-label="Exploded illustration of an Nvidia H100 package: module board, substrate, interposer, processor and memory, and cold plate"></svg></div>
+    <ol class="parts" id="chip-parts"></ol>
+    <figcaption><b>Figure 8.</b> Inside one H100. Hover a numbered layer, or its entry in the list, to isolate it. Specifications from Nvidia's H100 data sheet; drawing not to scale.</figcaption>
+  </figure>
+  <p>The ladder below applies that arithmetic to every tracked facility at five moments. Each dot is a facility, placed at the largest run it could perform in 100 days; the dashed lines are the legal thresholds and the black diamond is the largest model actually released by then. Over three years the dots move right past both lines. The black line is a threshold you can drag; each row counts the facilities beyond it. Set at 10<sup>26</sup>, the count rises from none in January 2023 to seventy-five in November 2026. Hover a dot to follow one facility down the rows.</p>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 9</p>
+    <p class="fig-stat" id="f4-stat"></p>
+    <div class="fig-stage chart" id="f4-wrap"><svg id="f4" role="img" aria-label="Five rows of dots, one per tracked facility, placed at the largest training run each could perform within 100 days, with legal thresholds marked"></svg></div>
+    <div class="legend" id="f4-legend"></div>
+    <figcaption><b>Figure 9.</b> Each tracked facility at five dates, placed at the largest training run it could perform within 100 days at 40% utilisation (log scale). The black line is a draggable threshold, starting at 10<sup>26</sup>; it snaps to the EU threshold of 10<sup>25</sup> and the former US, Californian and Korean threshold of 10<sup>26</sup>, marked beneath the axis (click a mark to jump to it). Facilities beyond the line are shaded; the diamond is the largest run released by that date.</figcaption>
+  </figure>
+</section>
+
+<section id="escape">
+  <h2>Capabilities reach open-weight models in about six months</h2>
+  <p>Each of these duties attaches to a developer at a particular moment, usually release. The capabilities a model introduces do not stay with that developer for long. On Epoch's Capabilities Index, the best open-weight model has trailed the best closed model by a median of 5.9 months since 2025. Across the 32 benchmarks released since mid-2023 with enough results to compare, the median delay is 7.1 months. The UK AI Security Institute measured a similar gap on cyber-offence tasks, four to seven months in 2026, down from six to ten in 2025<a class="cite" href="#r11">11</a>. Once weights are public, safeguards can be removed; independent testing found that the leading open model refused none of the offensive-cyber or dual-use biology requests it was given<a class="cite" href="#r12">12</a>.</p>
+    <p>The record of who matched whom makes the pattern concrete. GPT-4, released in March 2023, was not matched by an open-weight model until Qwen2-72B in June 2024, fifteen months later. Since then the wait has settled at six to eight months: OpenAI's o1, released in December 2024, was matched by Kimi K2 in July 2025, and Google's Gemini 3 Pro, released in November 2025, by GLM-5.2 in June 2026. The six closed-model records set since April 2026 have not yet been matched. The first figure below shows each wait; the second measures the same delay benchmark by benchmark.</p>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 10</p>
+    <div class="ex-controls"><div class="ex-ctl"><span class="ctl-lab">Order</span><div class="seg" id="f5a-sort" role="group" aria-label="Order"></div></div></div>
+    <div class="fig-stage chart" id="f5a-wrap"><svg id="f5a" role="img" aria-label="For each new closed-model record on the Capabilities Index, the months until an open-weight model matched it"></svg></div>
+    <div class="legend" id="f5a-legend"></div>
+    <figcaption><b>Figure 10.</b> Each time a closed model set a new record on Epoch's Capabilities Index since 2023, the months until an open-weight model reached the same score, with the model that did. Hatched bars are records not yet matched, drawn to November 2026. Reorder the rows by date or by wait; hover a row for details.</figcaption>
+  </figure>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 11</p>
+    <div class="ex-controls"><div class="ex-ctl"><span class="ctl-lab">Sort benchmarks</span><div class="seg" id="f5-sort" role="group" aria-label="Sort benchmarks"></div></div></div>
+    <div class="fig-stage chart" id="f5-wrap"><svg id="f5" role="img" aria-label="Heatmap of open-weight delay by benchmark and month"></svg></div>
+    <div class="legend" id="f5-legend"></div>
+    <figcaption><b>Figure 11.</b> For each benchmark released since mid-2023, the months by which the best open-weight model trailed the closed frontier in each month; darker is longer. Sort the rows with the buttons and hover any cell for details. Benchmarks with few open-weight results, such as Cybench, are the least reliable.</figcaption>
+  </figure>
+</section>
+
+<section id="hosting">
+  <h2>Open models are served from outside every regime</h2>
+  <p>After release, open models are run by whichever companies choose to host them. Chinese open-weight models handled 69% of the tokens processed on OpenRouter, the largest public marketplace for model access, in one week of September 2026<a class="cite" href="#r13">13</a>. On 29 November 2026, 624 endpoints on OpenRouter served these models. Companies headquartered in the United States ran 391 of them and companies with Chinese parents ran 146. China's filing rules apply to services offered in China, and no US rule places duties on hosting open models, so none of these endpoints falls under a binding regime.</p>
+  <figure class="fig fig-full photo">
+    <p class="fig-k">Figure 12</p>
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/NOIRLab_HQ_Server_Racks_%286V6A0402-CC%29.jpg/1920px-NOIRLab_HQ_Server_Racks_%286V6A0402-CC%29.jpg" alt="Close view of servers in a rack, with status lights" loading="lazy" style="object-position: 50% 45%">
+    <figcaption><b>Figure 12.</b> Open-weight models run on ordinary servers in commercial data centres, wherever the hosting company chooses. Photo: NOIRLab/NSF/AURA/T. Slovinsk&yacute;, <a href="https://commons.wikimedia.org/wiki/File:NOIRLab_HQ_Server_Racks_(6V6A0402-CC).jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; cropped.</figcaption>
+  </figure>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 13</p>
+    <div class="fig-stage chart" id="f6-wrap"><svg id="f6" role="img" aria-label="Endpoints serving Chinese open-weight models on OpenRouter, by hosting company and its headquarters"></svg></div>
+    <div class="legend" id="f6-legend"></div>
+    <figcaption><b>Figure 13.</b> Every company serving a Chinese-developed open-weight model on OpenRouter on 29 November 2026, one circle each, sized by the number of endpoints it runs and grouped by where it is headquartered (OpenRouter's public provider records). Hover a circle for the company.</figcaption>
+  </figure>
+</section>
+
+<section id="gov">
+  <h2>What each rule reaches</h2>
+  <p>Laid out over time, the instruments show where oversight now sits. Exports of advanced chips are controlled, and a broader rule that would also have controlled exports of closed model weights was rescinded before it took effect<a class="cite" href="#r21">21</a>. The only duty that reached compute clusters lasted a year. Testing and incident reporting at the point of release are now required in several jurisdictions, but only the EU's rules reach training runs, and none reviews the release of open weights. Switch the grid between the end of 2024 and today to see what changed.</p>
+  <figure class="fig fig-full">
+    <p class="fig-k">Figure 14</p>
+    <div class="ex-controls"><div class="ex-ctl"><span class="ctl-lab">Show</span><div class="seg" id="f7-t" role="group" aria-label="Date"></div></div></div>
+    <div class="fig-stage chart" id="f7-wrap"><svg id="f7" role="img" aria-label="Grid of stages of frontier AI against jurisdictions, showing where a binding duty applies"></svg></div>
+    <div class="legend" id="f7-legend"></div>
+    <figcaption><b>Figure 14.</b> Each jurisdiction's duties at each stage of frontier AI at the selected date, in our coding of public legal summaries (see the appendix). Black cells are binding duties; tinted cells are partial, voluntary or not yet enforceable; dashed cells were revoked or rescinded. The right-hand column counts jurisdictions with a binding duty. Hover a cell for the instruments behind it.</figcaption>
+  </figure>
+  <h2 class="sec">What it would take</h2>
+  <p>The compute on which frontier training depends has become larger and more concentrated, which should make it easier to oversee. A few dozen facilities, most of them in one country and operated by five companies, hold most of the compute that satellites can see. The legal duties that would let a government see that compute have moved the other way, from a requirement that reached 13% of world compute to none. What remains applies to models at release, chiefly in the EU and California, together with voluntary review in the United States. Those rules reach a model when it is published. They do not reach the capability once an open-weight model reproduces it, which on current evidence takes about half a year.</p>
+  <p>The means to restore visibility exist. A cluster register operated for a year in 2024. Nvidia's fleet-monitoring software can indicate which country a chip is in, according to Reuters, and the Chip Security Act would require location verification for exported AI chips, although it has not passed Congress<a class="cite" href="#r15">15</a>. An oversight system that kept pace with compute would need three parts: a confidential register of facilities above a compute threshold, notification of training runs above a threshold indexed to the frontier, and evaluation of catastrophic-risk capabilities before open-weight release. The EU provides part of the second. No jurisdiction provides the first or the third. This analysis measures what oversight can reach, not whether it works where it applies.</p>
+</section>
+
+<section id="recs">
+  <h2>Recommendations</h2>
+  <ol class="recs">
+    <li><b>Restore cluster-level reporting.</b> A confidential register of facilities above a compute threshold reached 13% of world compute in 2024. Applied today, the same threshold would cover 43% of it, held by fewer than sixty facilities.</li>
+    <li><b>Index thresholds to the frontier.</b> Seventy-five tracked facilities can already perform a 10<sup>26</sup>-operation run within 100 days. A threshold set as a fraction of the largest run of the previous year would keep pointing at the systems that matter.</li>
+    <li><b>Treat open-weight release as a regulated event.</b> Capabilities reach open models in about six months, and those models are served largely by companies outside any regime. Evaluation for catastrophic-risk capabilities before release is the last point at which oversight can act.</li>
+    <li><b>Publish coverage.</b> Governments should report each year what share of frontier compute, training and deployment their rules reach, using public data of the kind this analysis relies on.</li>
+  </ol>
+</section>
+
+<section id="appendix">
+  <h2>Appendix</h2>
+  <h3>Binding duties coded in this analysis</h3>
+  <div class="gtable-wrap"><table class="law-table" id="law-table"><thead><tr><th>Rule</th><th>In force</th><th>What it requires</th></tr></thead><tbody></tbody></table></div>
+  <h3>Definitions and assumptions</h3>
+  <p>A facility is <b>above the former cluster threshold</b> when Epoch's estimate of its peak 8-bit performance exceeds 10<sup>20</sup> operations per second; EO 14110 also required data-centre networking above 100 Gbit/s, which every facility in the hub exceeds. We treat the duty as covering US-located facilities between 29 January 2024, Commerce's deadline for binding reporting requirements, and 20 January 2025. A model <b>faced a duty at release</b> if, on its release date, its developer's jurisdiction or the EU market imposed a notification, evaluation or incident-reporting obligation at its training compute. Training compute comes from Epoch's estimates, rated confident, likely or speculative; seven of the 28 models above 10<sup>25</sup> are rated speculative. A facility can train a run of size <i>F</i> within 100 days when its capacity in H100-equivalents times 989 TFLOP/s times 40% utilisation times 100 days is at least <i>F</i>; for GPT-6 Astra's 9.4&times;10<sup>26</sup> operations that is about 275,000 H100-equivalents.</p>
+  <h3>Limits</h3>
+  <p>Satellite estimates cover the facilities Epoch has identified, about 44% of world compute; the remainder is a measure of what no register places, not an estimate of concealed activity. Legal coverage is our coding of public summaries and describes duties, not compliance or effectiveness. Open-weight delays use released models only and cannot reflect capabilities developers keep internal. National compute totals carry Epoch's uncertainty ranges, which are widest outside the United States.</p>
+</section>
+
+<section id="method">
+  <h2>Data and method</h2>
+  <p><b>Primary dataset:</b> Epoch AI, <i>Data on AI chip imports</i> (12 November 2026), quarterly arrivals of AI computing power in 220 destinations with 5–95% ranges<a class="cite" href="#r7">7</a>. <b>Facilities:</b> Epoch's Frontier Data Centers hub, capacity and performance by date from satellite imagery and permits, geocoded to site<a class="cite" href="#r8">8</a>. <b>Models:</b> Epoch's AI Models database and Capabilities Index, with the underlying benchmark scores<a class="cite" href="#r9">9</a>. <b>Hosting:</b> OpenRouter's public model and provider API, retrieved 29 November 2026. <b>Law:</b> our coding of the instruments listed above. Every number on this page is produced by the project's analysis scripts.</p>
+  <h3>Acknowledgements</h3>
+  <p>We thank Epoch AI for publishing its chip-import, data-centre, model and benchmark data under open licences, and the authors of the legal summaries cited here.</p>
+  <h2 class="refs-h">References</h2>
+  <ol class="refs">
+    <li id="r1">Morrison Foerster (2023). <a href="https://www.mofo.com/resources/insights/231107-the-ai-executive-order-presidential-authority">The AI Executive Order: presidential authority for compelled disclosures for AI models and computing clusters</a>.</li>
+    <li id="r2">The White House (20 January 2025). <a href="https://www.federalregister.gov/documents/2025/01/28/2025-01901/initial-rescissions-of-harmful-executive-orders-and-actions">Executive Order 14148: Initial Rescissions of Harmful Executive Orders and Actions</a>.</li>
+    <li id="r3">Crowell &amp; Moring (June 2026). <a href="https://www.crowell.com/en/insights/client-alerts/executive-order-creates-voluntary-regulatory-regime-of-frontier-ai-models">Executive order creates voluntary regulatory regime of frontier AI models</a>.</li>
+    <li id="r4">European Commission. <a href="https://digital-strategy.ec.europa.eu/en/factpages/general-purpose-ai-obligations-under-ai-act">General-purpose AI obligations under the AI Act</a>.</li>
+    <li id="r5">Brookings (2025). <a href="https://www.brookings.edu/articles/what-is-californias-ai-safety-law">What is California's AI safety law?</a></li>
+    <li id="r6">Cooley (January 2026). <a href="https://www.cooley.com/news/insight/2026/2026-01-27-south-koreas-ai-basic-act-overview-and-key-takeaways">South Korea's AI Basic Act: overview and key takeaways</a>.</li>
+    <li id="r7">Epoch AI (2026). <a href="https://epoch.ai/data/ai-chip-imports">Data on AI chip imports</a>. CC BY 4.0.</li>
+    <li id="r8">Epoch AI (2026). <a href="https://epoch.ai/data/ai-data-centers">Frontier Data Centers Hub</a>.</li>
+    <li id="r9">Epoch AI (2026). <a href="https://epoch.ai/data/ai-models">Data on AI models</a> and <a href="https://epoch.ai/benchmarks">Epoch Capabilities Index</a>.</li>
+    <li id="r10">TechJack Solutions (2026). <a href="https://techjacksolutions.com/ai-brief/eu-ai-act-systemic-risk-what-the-12-models-now-in-scope-actu/">EU AI Act systemic risk: what the models now in scope actually face</a>.</li>
+    <li id="r11">UK AI Security Institute (17 July 2026). <a href="https://www.aisi.gov.uk/work/how-far-behind-the-frontier-are-leading-open-weight-models-on-cyber">How far behind the frontier are leading open-weight models on cyber?</a></li>
+    <li id="r12">TechCrunch (4 August 2026). <a href="https://techcrunch.com/2026/08/04/open-weight-ai-models-are-catching-up-to-the-frontier-the-safety-gap-remains/">Open-weight AI models are catching up to the frontier</a>.</li>
+    <li id="r13">OpenRouter (2026). <a href="https://openrouter.ai/data/newsletter/the-token-state-of-play">The Token State of Play</a>.</li>
+  
+    <li id="r14">Matheson (2026). <a href="https://www.matheson.com/insights/the-european-commissions-first-use-of-ai-act-enforcement-powers/">The European Commission's first use of AI Act enforcement powers</a>.</li>
+    <li id="r15">MIT Technology Review (12 November 2026). <a href="https://www.technologyreview.com/2026/11/12/1148483/nvidia-chip-tracking/">Nvidia chip tracking and the Chip Security Act</a>.</li>
+    <li id="r16">Epoch AI (2025). <a href="https://epoch.ai/data-insights/trends-in-ai-supercomputers">Trends in AI supercomputers</a>.</li>
+    <li id="r17">Akin Gump (2024). <a href="https://www.akingump.com/en/insights/ai-law-and-regulation-tracker/commerce-department-proposes-know-your-customer-requirements">Commerce Department proposes know-your-customer requirements for cloud providers</a>.</li>
+    <li id="r18">Epoch AI (2026). <a href="https://epoch.ai/data-trends">Machine learning trends</a>.</li>
+    <li id="r19">Mayer Brown (2024). <a href="https://www.mayerbrown.com/en/insights/publications/2024/09/us-department-of-commerce-issues-proposal-to-require-reporting-development-of-advanced-ai-models-and-computer-clusters">US Department of Commerce issues proposal to require reporting on the development of advanced AI models and computing clusters</a>.</li>
+    <li id="r20">Bureau of Industry and Security (11 September 2024). <a href="https://www.federalregister.gov/documents/2024/09/11/2024-20529/establishment-of-reporting-requirements-for-the-development-of-advanced-artificial-intelligence">Establishment of Reporting Requirements for the Development of Advanced Artificial Intelligence Models and Computing Clusters</a>. Federal Register 89 FR 73612.</li>
+    <li id="r21">Bureau of Industry and Security (13 May 2025). <a href="https://www.bis.gov/press-release/department-commerce-announces-rescission-biden-era-artificial-intelligence-diffusion-rule-strengthens">Department of Commerce announces rescission of Biden-era Artificial Intelligence Diffusion Rule</a>.</li>
+  </ol>
+</section>
+
+<footer class="foot"><p>Data: Epoch AI (CC BY 4.0); OpenRouter; Natural Earth via world-atlas. Built with D3.</p></footer>
 </main>
-<footer class="shell"><p>Where AI Chips Go · UC San Diego DSC 106</p><p>Estimates by Epoch AI. Interpretation and visualization by our team.</p></footer>
-<div id="tooltip" role="tooltip" hidden></div>
+
+<aside class="rail">
+ <div class="rail-in">
+  <nav class="toc" aria-label="Contents">
+    <p class="quick-title">Contents</p>
+    <ol>
+      <li><a href="#challenge">Oversight depends on compute</a></li>
+      <li><a href="#landscape">Compute grew twentyfold</a></li>
+      <li><a href="#coverage">Visible compute fell to zero</a></li>
+      <li><a href="#training">Rules on models</a></li>
+      <li><a href="#thresholds">Thresholds are overtaken</a></li>
+      <li><a href="#escape">Capabilities reach open models</a></li>
+      <li><a href="#hosting">Where open models run</a></li>
+      <li><a href="#gov">What each rule reaches</a></li>
+      <li><a href="#recs">Recommendations</a></li>
+      <li><a href="#appendix">Appendix</a></li>
+      <li><a href="#method">Data and method</a></li>
+    </ol>
+  </nav>
+  <nav class="quick" aria-label="Quick links">
+    <p class="quick-title">Quick links</p>
+    <ul>
+      <li><a href="https://epoch.ai/data/ai-chip-imports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.4-3.4a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0ZM7.8 17.6a3 3 0 0 1 0-4.2l1.8-1.8 1.4 1.4-1.8 1.8a1 1 0 0 0 1.4 1.4l1.8-1.8 1.4 1.4-1.8 1.8a3 3 0 0 1-4.2 0Zm8.4-11.2a3 3 0 0 1 0 4.2l-1.8 1.8-1.4-1.4 1.8-1.8a1 1 0 0 0-1.4-1.4l-1.8 1.8-1.4-1.4 1.8-1.8a3 3 0 0 1 4.2 0Z"/></svg><span>Chip import data</span></a></li>
+      <li><a href="https://epoch.ai/data/ai-data-centers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.4-3.4a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0ZM7.8 17.6a3 3 0 0 1 0-4.2l1.8-1.8 1.4 1.4-1.8 1.8a1 1 0 0 0 1.4 1.4l1.8-1.8 1.4 1.4-1.8 1.8a3 3 0 0 1-4.2 0Zm8.4-11.2a3 3 0 0 1 0 4.2l-1.8 1.8-1.4-1.4 1.8-1.8a1 1 0 0 0-1.4-1.4l-1.8 1.8-1.4-1.4 1.8-1.8a3 3 0 0 1 4.2 0Z"/></svg><span>Data centre data</span></a></li>
+      <li><a href="https://epoch.ai/data/ai-models"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.4-3.4a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0ZM7.8 17.6a3 3 0 0 1 0-4.2l1.8-1.8 1.4 1.4-1.8 1.8a1 1 0 0 0 1.4 1.4l1.8-1.8 1.4 1.4-1.8 1.8a3 3 0 0 1-4.2 0Zm8.4-11.2a3 3 0 0 1 0 4.2l-1.8 1.8-1.4-1.4 1.8-1.8a1 1 0 0 0-1.4-1.4l-1.8 1.8-1.4-1.4 1.8-1.8a3 3 0 0 1 4.2 0Z"/></svg><span>AI models data</span></a></li>
+      <li><a href="#appendix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm6 1.5V9h4.5M9 13h6M9 16.5h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Legal coding</span></a></li>
+    </ul>
+    <a href="#" class="share" id="share-link"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="18.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" stroke="currentColor" stroke-width="1.6"/></svg><span>Share</span></a>
+  </nav>
+ </div>
+</aside>
+</div>
+</div>
+
+<div id="tip" class="tip" role="tooltip"></div>
+<script src="vendor/d3.v7.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="js/oversight.js?v=71"></script>
 </body>
 </html>
