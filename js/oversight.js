@@ -132,7 +132,7 @@ const F1 = {
     seg("f1-view", [["us", "United States"], ["world", "World"]], this.view, v => { this.view = v; this.draw(this.W, true); });
     d3.select("#f1-play").html(PLAY).on("click", () => this.timer ? this.stop() : this.play());
     responsive("#f1-wrap", w => { this.W = w; this.draw(w); });
-    legend("#f1-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.2).map(t => R(0.06 + 0.9 * t)).join(",")})`, label: "Concentration of computing power" }, { type: "ring", color: R(0.85), label: "Data centre, sized by computing power" }, { type: "line", color: R(0.6), label: "Sites run by the same company" }, { type: "dot", color: INK, label: "Reporting to a government" }]);
+    legend("#f1-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.2).map(t => R(0.06 + 0.9 * t)).join(",")})`, label: "Concentration of computing power" }, { type: "ring", color: R(0.85), label: "Data centre, sized by computing power" }, { type: "dot", color: INK, label: "Reporting to a government" }]);
   },
   draw(W, fade) {
     const us = this.view === "us" && D.states, narrow = W < 560;
@@ -150,7 +150,6 @@ const F1 = {
     this.iso = svg.append("g").style("pointer-events", "none").attr("fill", "none").attr("stroke", R(0.85)).attr("stroke-opacity", 0.3);
     if (us) svg.append("path").datum(topojson.mesh(D.states, D.states.objects.states, (a, b) => a !== b)).attr("d", path).attr("fill", "none").attr("stroke", "#fff").attr("stroke-width", 0.7).attr("stroke-opacity", 0.6).style("pointer-events", "none");
     this.pts = D.facilities.map(f => ({ f, op: ownName(f), p: proj([f.lon, f.lat]) })).filter(d => d.p);
-    this.arcs = svg.append("g").style("pointer-events", "none").attr("fill", "none");
     this.glow = svg.append("g").style("pointer-events", "none").selectAll("circle").data(this.pts).join("circle").attr("cx", d => d.p[0]).attr("cy", d => d.p[1]).attr("fill", "url(#dc)").style("mix-blend-mode", "multiply");
     const sp = (this.spg = svg.append("g")).selectAll("g").data(this.pts).join("g").attr("transform", d => `translate(${d.p[0]},${d.p[1]})`).style("cursor", "pointer")
       .on("mousemove", (e, d) => { const s = this.st.get(d); if (!s.h) return; this.focus(d.op); showTip(e, `<b>${d.f.name}</b><div class="t-muted">${d.op} · ${d.f.country}</div>${trow(mdate(this.mon[this.t]), fmtH(s.h) + " H100e")}${trow(`${d.op} sites operating`, this.pts.filter(q => q.op === d.op && this.st.get(q).h > 0).length)}${trow("Above the former reporting threshold", s.p >= 1e20 ? "yes" : "no")}${trow("Reporting to a government", s.lit ? "yes" : "no")}`); })
@@ -188,19 +187,16 @@ const F1 = {
       .on("mousemove", ev => { const j = at(d3.pointer(ev)[0]); showTip(ev, `<b>${mdate(this.mon[j])}</b>${trow("Capacity added", fmtH(this.add[j]) + " H100e")}${trow("Total on the map", fmtH(this.tot[j]) + " H100e")}`); })
       .on("mouseleave", hideTip).call(d3.drag().on("start drag", ev => { hideTip(); this.stop(); this.set(at(ev.x)); }));
   },
-  set(j) {
-    this.t = j; const m = this.mon[j], sq = d3.scaleSqrt().domain([0, this.hmax]).range([0, this.spMax]);
-    this.st = new Map(this.pts.map(d => { const [h, p] = capAt(d.f, m); return [d, { h, p, lit: covered(d.f, m, p), sh: h > 0 ? Math.max(2.5, sq(h)) : 0 }]; }));
+  set(tf) {
+    const n = this.mon.length; tf = Math.max(0, Math.min(n - 1, tf)); const j = Math.floor(tf), fr = tf - j, j2 = Math.min(n - 1, j + 1), m = this.mon[j], m2 = this.mon[j2], sq = d3.scaleSqrt().domain([0, this.hmax]).range([0, this.spMax]);
+    this.t = j; this.tf = tf;
+    this.st = new Map(this.pts.map(d => { const [h0, p] = capAt(d.f, m), h = h0 + (capAt(d.f, m2)[0] - h0) * fr; return [d, { h, p, lit: covered(d.f, m, p), sh: h > 0 ? Math.max(h0 > 0 ? 2.5 : 2.5 * Math.min(1, fr * 3), sq(h)) : 0 }]; }));
     const st = this.st, G = this.grid(d => st.get(d).h), ctx = this.cv.getContext("2d"), im = ctx.createImageData(this.gw, this.gh);
     for (let i = 0; i < G.length; i++) { const v = Math.pow(Math.min(1, G[i] / this.dmax), 0.5); if (v < 0.015) continue; const c = d3.rgb(R(0.05 + 0.85 * v)); im.data[i * 4] = c.r; im.data[i * 4 + 1] = c.g; im.data[i * 4 + 2] = c.b; im.data[i * 4 + 3] = Math.round(255 * Math.min(1, v * 2.4) * 0.8); }
     ctx.putImageData(im, 0, 0); this.img.attr("href", this.cv.toDataURL());
     const cs = d3.contours().size([this.gw, this.gh]).thresholds(d3.range(1, 9).map(k => this.dmax * Math.pow(k / 9, 2)))(G);
     this.iso.attr("transform", `scale(${this.cell})`).selectAll("path").data(cs).join("path").attr("d", d3.geoPath()).attr("stroke-width", 0.7 / this.cell);
-    // each company's operating sites, linked to its largest one
-    const live = this.pts.filter(d => st.get(d).h > 0), arcs = [];
-    d3.groups(live, d => d.op).forEach(([op, ds]) => { if (op === "Operator not reported" || ds.length < 2) return; const hub = ds.reduce((a, b) => st.get(b).h > st.get(a).h ? b : a); ds.forEach(d => { if (d !== hub) arcs.push({ op, a: hub.p, b: d.p }); }); });
-    this.arcs.selectAll("path").data(arcs).join("path").attr("d", a => { const mx = (a.a[0] + a.b[0]) / 2, my = (a.a[1] + a.b[1]) / 2, dx = a.b[0] - a.a[0], dy = a.b[1] - a.a[1], k = 0.22; return `M${a.a[0]},${a.a[1]}Q${mx - dy * k},${my + dx * k} ${a.b[0]},${a.b[1]}`; }).attr("stroke", R(0.62));
-    const w = this.us ? (this.narrow ? 3 : 4.5) : 3;
+    const live = this.pts.filter(d => st.get(d).h > 0);
     this.glow.attr("r", d => st.get(d).sh * 2); this.spg.selectAll("g").sort((a, b) => st.get(b).h - st.get(a).h);
     this.spk.attr("r", d => st.get(d).sh).attr("fill", d => st.get(d).lit ? INK : "rgba(255,255,255,0.22)").attr("stroke", d => { const s = st.get(d); return s.lit ? "#fff" : s.p >= 1e20 ? R(0.92) : R(0.62); }).attr("stroke-width", d => st.get(d).p >= 1e20 ? 1.5 : 0.9);
     // labels on the largest spikes
@@ -220,19 +216,17 @@ const F1 = {
     g.attr("transform", s => `translate(${s.x},0)`); g.select("rect").attr("width", s => Math.max(0, s.w - 2));
     g.select("text").text(s => s.w > s.op.length * 6.4 + 34 ? `${s.op} ${pct(s.v / tot)}` : s.w > 34 ? pct(s.v / tot) : "");
     this.bars.attr("fill", (v, k) => k <= j ? R(0.3 + 0.6 * Math.min(1, v / d3.max(this.add) * 1.5)) : G1);
-    const hx = this.tx(j), flip = hx > this.W - 90; this.head.attr("transform", `translate(${hx},0)`); this.headT.attr("x", flip ? -8 : 8).attr("text-anchor", flip ? "end" : "start").text(mdate(m));
-    const nLit = [...st.values()].filter(s => s.lit).length;
+    const hx = this.tx(j) + (this.tx(j2) - this.tx(j)) * fr, flip = hx > this.W - 90; this.head.attr("transform", `translate(${hx},0)`); this.headT.attr("x", flip ? -8 : 8).attr("text-anchor", flip ? "end" : "start").text(mdate(m));
     d3.select("#f1-date").text(mdate(m));
-    d3.select("#f1-stat").html(`<b>${fmtH(this.tot[j])}</b> H100-equivalents in tracked data centres · <b>${nLit || "none"}</b> reporting to a government`);
     this.focus(this.op);
   },
   focus(op) {
     this.op = op; const on = d => !op || d.op === op;
-    this.arcs.selectAll("path").attr("stroke-width", a => op && a.op === op ? 1.5 : 0.8).attr("stroke-opacity", a => op ? (a.op === op ? 0.95 : 0.03) : 0.2);
     this.spk.attr("opacity", d => on(d) ? 1 : 0.15); this.glow.attr("opacity", d => on(d) ? 1 : 0.2);
     this.share.selectAll("rect").attr("fill", s => op && s.op === op ? INK : s.op === "Other companies" ? G2 : R(0.72));
   },
-  play() { if (this.t >= this.mon.length - 1) this.set(0); this.timer = d3.interval(() => { if (this.t >= this.mon.length - 1) return this.stop(); this.set(this.t + 1); }, reduceMotion ? 40 : 180); d3.select("#f1-play").html(PAUSE); },
+  play() { const n = this.mon.length - 1; if (this.tf >= n) this.set(0); const t0 = this.tf || 0, per = reduceMotion ? 40 : 240; let last = -1e9;
+    this.timer = d3.timer(el => { const tf = t0 + el / per; if (tf >= n) { this.set(n); return this.stop(); } if (el - last < 30) return; last = el; this.set(tf); }); d3.select("#f1-play").html(PAUSE); },
   stop() { if (this.timer) this.timer.stop(); this.timer = null; d3.select("#f1-play").html(PLAY); },
 };
 
@@ -558,8 +552,6 @@ const F3 = {
     let mx = 0; const fr = D.runs.slice().sort((a, b) => a.dt - b.dt).map(r => { mx = Math.max(mx, r.c); return { dt: r.dt, c: mx }; }).filter(d => d.c >= 1e18); fr.push({ dt: NOW, c: mx });
     g.append("path").attr("d", d3.line().x(d => x(d.dt)).y(d => y(d.c)).curve(d3.curveStepAfter)(fr)).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.3);
     // the selected rule: its window along the top, its threshold drawn solid within the window
-    this.win = g.append("rect").attr("y", -14).attr("height", 5).attr("rx", 2.5).attr("fill", INK); this.winL = g.append("line").attr("stroke", INK).attr("stroke-width", 2.2);
-    this.winT = g.append("text").attr("class", "lab-xs b").attr("y", -18);
     g.append("g").style("pointer-events", "none").selectAll("circle").data(large).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 11 : 16).attr("fill", "url(#f3g)").style("mix-blend-mode", "multiply");
     this.big = g.append("g").selectAll("circle").data(large).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 4.5 : 6).attr("stroke-width", 1.6);
     const ring = g.append("circle").attr("r", 10).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.4).attr("opacity", 0).style("pointer-events", "none"), tag = g.append("text").attr("class", "map-lab").style("font-size", "12px").style("pointer-events", "none");
@@ -575,10 +567,6 @@ const F3 = {
     if (!this.g) return;
     const R0 = F3R.find(r => r.k === this.sel), { x, y, w } = this, hit = r => R0.k === "any" ? r.duties.length > 0 : r.duties.includes(R0.k), dur = anim && !reduceMotion ? 400 : 0;
     this.big.transition().duration(dur).attr("fill", r => hit(r) ? INK : "rgba(255,255,255,0.4)").attr("stroke", r => hit(r) ? "#fff" : R(0.85));
-    if (R0.s) { const x0 = Math.max(0, x(R0.s)), x1 = Math.min(w, x(R0.e || new Date(2027, 0, 1)));
-      this.win.transition().duration(dur).attr("x", x0).attr("width", x1 - x0).attr("opacity", 1); this.winL.transition().duration(dur).attr("x1", x0).attr("x2", x1).attr("y1", y(R0.t)).attr("y2", y(R0.t)).attr("opacity", 1);
-      const right = x0 > w - 150; this.winT.attr("x", right ? x1 : x0).attr("text-anchor", right ? "end" : "start").text(`${R0.label} · applies above ${pow10(Math.round(Math.log10(R0.t)))}`); }
-    else { this.win.transition().duration(dur).attr("opacity", 0); this.winL.transition().duration(dur).attr("opacity", 0); this.winT.text(""); }
     const L = D.runs.filter(r => r.c >= 1e25), k = L.filter(hit).length;
     d3.select("#f3-stat").html(`<b>${k}</b> of the ${L.length} runs above 10²⁵ operations were reached by ${R0.k === "any" ? "a binding rule" : R0.label} when released`);
   },
@@ -627,6 +615,8 @@ const F4 = {
     const hd = (this.hd = g.append("g").style("cursor", "ew-resize").style("touch-action", "none"));
     hd.append("rect").attr("x", -12).attr("y", -46).attr("width", 24).attr("height", hh + 46).attr("fill", "transparent");
     hd.append("line").attr("y1", -30).attr("y2", hh).attr("stroke", INK).attr("stroke-width", 2);
+    const knob = hd.append("g").attr("transform", `translate(0,${hh})`); knob.append("circle").attr("r", 13).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 2); knob.append("path").attr("d", "M-8,0l4.5,-4.5v9zM8,0l-4.5,-4.5v9z").attr("fill", INK);
+    hd.on("mouseenter", () => knob.select("circle").attr("fill", G0)).on("mouseleave", () => knob.select("circle").attr("fill", "#fff"));
     this.hdT = hd.append("g").attr("transform", "translate(0,-38)"); this.hdR = this.hdT.append("rect").attr("y", -13).attr("height", 26).attr("rx", 13).attr("fill", INK); this.hdTx = this.hdT.append("text").attr("class", "pill-t").attr("text-anchor", "middle").attr("dy", "0.34em").style("font-size", "12.5px");
     this.pills = this.rows.map((r, i) => { const p = hd.append("g").attr("transform", `translate(0,${i * rowH + 13})`); p.append("rect").attr("class", "cnt-r").attr("x", 6).attr("y", -10).attr("height", 20).attr("rx", 10).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 1.4); p.append("text").attr("class", "cnt-t").attr("x", 14).attr("dy", "0.34em"); p.datum({ n: 0 }); return p; });
     hd.call(d3.drag().on("start drag", ev => this.move(x.invert(Math.max(0, Math.min(w, ev.x))))));
@@ -640,7 +630,7 @@ const F4 = {
     (dur ? this.hd.transition().duration(dur) : this.hd).attr("transform", `translate(${px},0)`);
     this.beyond.attr("x", px).attr("width", w - px);
     const e = Math.log10(th), lbl = `${(th / 10 ** Math.floor(e)).toFixed(1).replace(".0", "")}×${pow10(Math.floor(e))} ops · ${fmtH(th / UTILK)} H100s`;
-    this.hdTx.text(lbl); this.hdR.attr("x", -(lbl.length * 3.6 + 12)).attr("width", lbl.length * 7.2 + 24);
+    const pl = "\u25C0  " + lbl + "  \u25B6"; this.hdTx.text(pl); this.hdR.attr("x", -(pl.length * 3.6 + 14)).attr("width", pl.length * 7.2 + 28);
     const flip = px > w - 60;
     this.pills.forEach((p, i) => { const n = this.rows[i].fs.filter(d => d.ops >= th).length, t = `${n} beyond`, wd = t.length * 6.8 + 16;
       p.select("rect").attr("x", flip ? -wd - 6 : 6).attr("width", wd).attr("fill", n ? INK : "#fff");

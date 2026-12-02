@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap">
 <link rel="stylesheet" href="css/p3.css?v=16">
-<link rel="stylesheet" href="css/oversight.css?v=71">
+<link rel="stylesheet" href="css/oversight.css?v=72">
 </head>
 <body>
 <div class="topbar"><span class="brand"><b>DSC 106</b> Final Project</span></div>
@@ -50,21 +50,19 @@
 
 <section id="landscape">
   <h2>Compute has grown twentyfold and gathered in a few dozen sites</h2>
-  <p>The world held about 1.2 million H100-equivalents of AI computing power at the end of 2023 and 27.4 million by mid-2026, 72% of it in the United States. Epoch's satellite survey places 44% of that total in 99 facilities. The distribution is steep. Fourteen sites, twelve in the United States and two in Malaysia, could each train a model the size of GPT-6 Astra, the largest published run at 9.4&times;10<sup>26</sup> operations, within 100 days. Epoch's analysis of AI supercomputers finds the same pattern from a different source: the performance of the leading systems has grown about 2.5 times a year, and private companies now own about 80% of the total<a class="cite" href="#r16">16</a>. In the map below, shading shows where computing power concentrates, each circle is one data centre, sized by its computing power, and thin arcs join the sites run by the same company. Press play to watch the build-out from January 2023, or drag across the bars beneath the map, which show the capacity added each month. Hover a site, or a company in the bar above them, to trace its network.</p>
+  <p>The world held about 1.2 million H100-equivalents of AI computing power at the end of 2023 and 27.4 million by mid-2026, 72% of it in the United States. Epoch's satellite survey places 44% of that total in 99 facilities. The distribution is steep. Fourteen sites, twelve in the United States and two in Malaysia, could each train a model the size of GPT-6 Astra, the largest published run at 9.4&times;10<sup>26</sup> operations, within 100 days. Epoch's analysis of AI supercomputers finds the same pattern from a different source: the performance of the leading systems has grown about 2.5 times a year, and private companies now own about 80% of the total<a class="cite" href="#r16">16</a>. In the map below, shading shows where computing power concentrates, each circle is one data centre, sized by its computing power. Press play to watch the build-out from January 2023, or drag across the bars beneath the map, which show the capacity added each month. Hover a site, or a company in the bar above them, to pick out that company's sites.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 3</p>
     <div class="fig-toolbar"><button class="play" id="f1-play" aria-label="Play"></button><span class="rp-date" id="f1-date"></span><div class="seg" id="f1-view" role="group" aria-label="Map view"></div></div>
-    <p class="fig-stat" id="f1-stat"></p>
-    <div class="fig-stage chart" id="f1-wrap"><svg id="f1" role="img" aria-label="Map of frontier AI data centres, shaded by concentration of computing power, with each facility as a circle sized by computing power and arcs joining sites of the same company"></svg></div>
+    <div class="fig-stage chart" id="f1-wrap"><svg id="f1" role="img" aria-label="Map of frontier AI data centres, shaded by concentration of computing power, with each facility as a circle sized by computing power"></svg></div>
     <div class="chart rp-tl"><svg id="f1-tl" role="slider" aria-label="Share of computing power by company, and capacity added each month; drag to choose a month"></svg></div>
     <div class="legend" id="f1-legend"></div>
-    <figcaption><b>Figure 3.</b> Computing power in Epoch's Frontier Data Centers hub in the selected month. The shaded surface and its contour lines show where it concentrates; each circle is one data centre, sized by computing power, with a heavier outline above the former US reporting threshold of 10<sup>20</sup> operations per second and filled black while it was reporting to a government. Arcs join each company's sites to its largest. Beneath the map: each company's share of the total, and the capacity added in each month.</figcaption>
+    <figcaption><b>Figure 3.</b> Computing power in Epoch's Frontier Data Centers hub in the selected month. The shaded surface and its contour lines show where it concentrates; each circle is one data centre, sized by computing power, with a heavier outline above the former US reporting threshold of 10<sup>20</sup> operations per second and filled black while it was reporting to a government. Beneath the map: each company's share of the total, and the capacity added in each month.</figcaption>
   </figure>
   <p>From the ground, the build-out is a series of construction sites on former farmland and industrial parks. Archived satellite imagery shows how fast they rise. The Stargate campus at Abilene, Texas, which OpenAI uses and Oracle operates, was open scrubland in early 2023; by late 2026 it held about a million H100-equivalents, more than all the AI compute in the world at the end of 2023. Drag the divider to compare.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 4</p>
     <div class="ex-controls"><div class="ex-ctl"><span class="ctl-lab">Site</span><div class="seg" id="sat-site" role="group" aria-label="Site"></div></div></div>
-    <p class="fig-stat" id="sat-stat"></p>
     <div class="sat" id="sat-wrap" role="img" aria-label="Satellite imagery of a data centre site before construction and today, with a draggable divider"></div>
     <figcaption><b>Figure 4.</b> The same ground before construction (left) and in November 2026 (right). Drag the divider. Computing power from Epoch's Frontier Data Centers hub. Imagery: Esri World Imagery Wayback; sources Maxar, Earthstar Geographics.</figcaption>
   </figure>
@@ -92,7 +90,7 @@
 
 <section id="training">
   <h2>Rules on models reached under half of the largest training runs</h2>
-  <p>Rules that apply to models have fared better, but they arrived after most large runs. Epoch has estimated the training compute of 1,232 models released since 2018, and the largest run has grown by a factor of about 100,000 over that period. Twenty-eight runs exceed 10<sup>25</sup> operations. Thirteen of them faced a binding notification or evaluation duty when released, eleven under the EU AI Act after August 2025. None of the four runs above 10<sup>26</sup> was released while the US reporting duty applied: Grok 3, GPT-4.5 and Grok 4 followed its revocation, and only GPT-6 Astra falls under the EU, Californian and Korean rules. The EU AI Office sent its first formal requests for information to frontier developers on 29 August 2026, four weeks after its enforcement powers began<a class="cite" href="#r14">14</a>. Select a rule to see its window and threshold and the runs it reached.</p>
+  <p>Rules that apply to models have fared better, but they arrived after most large runs. Epoch has estimated the training compute of 1,232 models released since 2018, and the largest run has grown by a factor of about 100,000 over that period. Twenty-eight runs exceed 10<sup>25</sup> operations. Thirteen of them faced a binding notification or evaluation duty when released, eleven under the EU AI Act after August 2025. None of the four runs above 10<sup>26</sup> was released while the US reporting duty applied: Grok 3, GPT-4.5 and Grok 4 followed its revocation, and only GPT-6 Astra falls under the EU, Californian and Korean rules. The EU AI Office sent its first formal requests for information to frontier developers on 29 August 2026, four weeks after its enforcement powers began<a class="cite" href="#r14">14</a>. Select a rule to see the runs it reached.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 7</p>
     <div class="ex-controls"><div class="ex-ctl"><span class="ctl-lab">Rule</span><div class="seg" id="f3-pick" role="group" aria-label="Rule"></div></div></div>
@@ -100,7 +98,7 @@
     <p class="fig-stat" id="f3-stat"></p>
     <div class="fig-stage chart" id="f3-wrap"><svg id="f3" role="img" aria-label="Scatter of 1,232 training runs by release date and training compute, with legal thresholds"></svg></div>
     <div class="legend" id="f3-legend"></div>
-    <figcaption><b>Figure 7.</b> Every model in Epoch's database with a release date and a training-compute estimate, January 2018 to November 2026, on a log scale, over a smoothed surface of where runs cluster. The 28 runs above 10<sup>25</sup> operations glow, and fill black when the selected rule applied at release; the black bar along the top marks the rule's period in force and the solid segment its threshold. The black line traces the largest run to date.</figcaption>
+    <figcaption><b>Figure 7.</b> Every model in Epoch's database with a release date and a training-compute estimate, January 2018 to November 2026, on a log scale, over a smoothed surface of where runs cluster. The 28 runs above 10<sup>25</sup> operations glow, and fill black when the selected rule applied at release; The black line traces the largest run to date.</figcaption>
   </figure>
 </section>
 
@@ -115,13 +113,13 @@
     <ol class="parts" id="chip-parts"></ol>
     <figcaption><b>Figure 8.</b> Inside one H100. Hover a numbered layer, or its entry in the list, to isolate it. Specifications from Nvidia's H100 data sheet; drawing not to scale.</figcaption>
   </figure>
-  <p>The ladder below applies that arithmetic to every tracked facility at five moments. Each dot is a facility, placed at the largest run it could perform in 100 days; the dashed lines are the legal thresholds and the black diamond is the largest model actually released by then. Over three years the dots move right past both lines. The black line is a threshold you can drag; each row counts the facilities beyond it. Set at 10<sup>26</sup>, the count rises from none in January 2023 to seventy-five in November 2026. Hover a dot to follow one facility down the rows.</p>
+  <p>The ladder below applies that arithmetic to every tracked facility at five moments. Each dot is a facility, placed at the largest run it could perform in 100 days; the dashed lines are the legal thresholds and the black diamond is the largest model actually released by then. Over three years the dots move right past both lines. The black line is a threshold you can drag left or right; each row counts the facilities beyond it. Set at 10<sup>26</sup>, the count rises from none in January 2023 to seventy-five in November 2026. Hover a dot to follow one facility down the rows.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 9</p>
     <p class="fig-stat" id="f4-stat"></p>
     <div class="fig-stage chart" id="f4-wrap"><svg id="f4" role="img" aria-label="Five rows of dots, one per tracked facility, placed at the largest training run each could perform within 100 days, with legal thresholds marked"></svg></div>
     <div class="legend" id="f4-legend"></div>
-    <figcaption><b>Figure 9.</b> Each tracked facility at five dates, placed at the largest training run it could perform within 100 days at 40% utilisation (log scale). The black line is a draggable threshold, starting at 10<sup>26</sup>; it snaps to the EU threshold of 10<sup>25</sup> and the former US, Californian and Korean threshold of 10<sup>26</sup>, marked beneath the axis (click a mark to jump to it). Facilities beyond the line are shaded; the diamond is the largest run released by that date.</figcaption>
+    <figcaption><b>Figure 9.</b> Each tracked facility at five dates, placed at the largest training run it could perform within 100 days at 40% utilisation (log scale). The black line is a threshold you can drag left or right by its handle, starting at 10<sup>26</sup>; it snaps to the EU threshold of 10<sup>25</sup> and the former US, Californian and Korean threshold of 10<sup>26</sup>, marked beneath the axis (click a mark to jump to it). Facilities beyond the line are shaded; the diamond is the largest run released by that date.</figcaption>
   </figure>
 </section>
 
@@ -267,6 +265,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="vendor/d3.v7.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/oversight.js?v=71"></script>
+<script src="js/oversight.js?v=72"></script>
 </body>
 </html>
