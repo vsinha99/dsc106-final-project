@@ -197,3 +197,27 @@ html, body { max-width: 100%; }
 }
 svg text .bub-n, svg tspan.bub-n { font-size: 11.5px; font-weight: 600; fill: #121317; pointer-events: none; }
 svg tspan.bub-v { font-size: 11px; fill: #6b645c; font-variant-numeric: tabular-nums; pointer-events: none; }
+
+/* v9: one spacing scale for the whole article
+   sections 72 · text to figure 40 · paragraph 18 · heading to text 16 · inside a figure 12, caption 16 */
+main > section { margin: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+main > section + section, main > .lede + section, main > nav + section { margin-top: 72px !important; }
+main > .lede + nav.toc-inline { margin-top: 32px !important; }
+main section > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+main section > * + * { margin-top: 18px !important; }
+main section > h2 + *, main section > h3 + * { margin-top: 16px !important; }
+main section > * + h3 { margin-top: 40px !important; }
+main section > * + h2 { margin-top: 56px !important; }
+main section > * + figure, main section > figure + * { margin-top: 40px !important; }
+figure.fig > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+figure.fig > * + * { margin-top: 12px !important; }
+figure.fig > * + figcaption { margin-top: 16px !important; }
+@media (max-width: 700px) {
+  main > section + section, main > .lede + section, main > nav + section { margin-top: 56px !important; }
+  main section > * + figure, main section > figure + * { margin-top: 32px !important; }
+  main section > * + h2 { margin-top: 44px !important; }
+}
+main section > h2, main section > h3 { padding-top: 0 !important; border-top: 0 !important; }
+main section > h2 + h3 { margin-top: 16px !important; }
+html body main section[id] > * + h2[class] { margin-top: 56px !important; }
+@media (max-width: 700px) { html body main section[id] > * + h2[class] { margin-top: 44px !important; } }
