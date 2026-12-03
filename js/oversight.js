@@ -599,9 +599,6 @@ const F3 = {
     if (th(ms[ms.length - 1]) !== undefined) pts.push([w, y(th(ms[ms.length - 1]))]);
     const xs = pts.map(p => p[0]), d = pts.length ? `M${xs[0]},0` + pts.map(p => `L${p[0]},${p[1]}`).join("") + `L${xs[xs.length - 1]},0Z` : "";
     this.boxes.selectAll("path").data([0]).join("path").attr("d", d).attr("fill", "#ece4da").attr("stroke", INK).attr("stroke-width", 1).attr("stroke-dasharray", "4 3").attr("stroke-opacity", 0.75);
-    const note = { china: ", for services offered in China" }[R0.k] || "", lbl = R0.k === "any" ? "Where a binding rule applies" : `Where ${R0.label} applies${note}`;
-    const lt = this.boxes.selectAll("text").data([0]).join("text").attr("class", "ax").attr("y", -10).text(lbl), lw = lt.node().getComputedTextLength(), lx = Math.max(0, Math.min(xs[0] || 0, w - lw));
-    lt.attr("x", lx);
     if (dur) this.boxes.attr("opacity", 0).transition().duration(dur).attr("opacity", 1);
     const L = D.runs.filter(r => r.c >= 1e25), k = L.filter(hit).length;
     d3.select("#f3-stat").html(`<b>${k}</b> of the ${L.length} runs above 10²⁵ operations were reached by ${R0.k === "any" ? "a binding rule" : R0.label} when released`);
