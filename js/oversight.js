@@ -854,6 +854,20 @@ function loops() {
   idleLoop("#f4-wrap", e => { if (F4.move) F4.move(10 ** (24.7 + 2.3 * (0.5 - 0.5 * Math.cos(e / 2600 + 1.7)))); }, 60);
 }
 
+/* ---------------- reading mode: the full explorable article, or the figures alone ---------------- */
+function viewToggle() {
+  let mode = "article"; try { mode = new URLSearchParams(location.search).get("view") === "visuals" ? "visuals" : localStorage.getItem("oversight-view") || "article"; } catch (e) {}
+  const apply = (m, keep) => {
+    // keep the figure the reader is looking at in the same place on screen
+    const anchor = keep ? [...document.querySelectorAll("main figure")].find(f => f.getBoundingClientRect().bottom > 80) : null, top = anchor ? anchor.getBoundingClientRect().top : 0;
+    document.body.classList.toggle("vis-only", m === "visuals"); mode = m;
+    try { localStorage.setItem("oversight-view", m); } catch (e) {}
+    if (anchor && anchor.offsetParent) window.scrollBy(0, anchor.getBoundingClientRect().top - top);
+  };
+  seg("view-toggle", [["article", "Explorable article"], ["visuals", "Visuals only"]], mode, m => apply(m, true));
+  apply(mode, false);
+}
+
 /* ---------------- appendix table, contents, share, init ---------------- */
 function lawTable() { d3.select("#law-table tbody").selectAll("tr").data(D.laws).join("tr").html(l => `<td>${l.name}</td><td>${l.start}${l.end ? " to " + l.end : " onwards"}${l.id === "usvol" ? " (voluntary)" : ""}</td><td>${l.rule}. <a href="${l.src}">Source</a></td>`); }
 function toc() {
@@ -864,5 +878,5 @@ function toc() {
 }
 Promise.all([d3.json("data/oversight.json"), d3.json("vendor/countries-50m.json"), d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").catch(() => null)]).then(([data, w50, states]) => {
   Object.assign(D, data); D.w50 = w50; D.states = states; derive();
-  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), lawTable, toc, loops].forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), lawTable, toc, loops, viewToggle].forEach(f => { try { f(); } catch (e) { console.error(e); } });
 });
