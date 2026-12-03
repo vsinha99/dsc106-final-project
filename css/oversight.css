@@ -260,3 +260,24 @@ main figure figcaption sup { top: -.45em; } main figure figcaption sub { top: .2
 .hero .demo-link { margin-top: 20px; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 15px; color: #121317; text-decoration: none; border: 1px solid #d6d1ca; border-radius: 18px; padding: 7px 15px 7px 12px; }
 .hero .demo-link svg { width: 14px; height: 14px; color: #ad1759; }
 .hero .demo-link:hover { background: #f8f6f3; }
+
+/* v17: phones: the top bar stays on one line, the reading-mode switch stays one row */
+@media (max-width: 700px) {
+  .topbar { height: 56px; gap: 10px; }
+  .topbar .brand { font-size: 14px; white-space: nowrap; }
+  .topbar .seg { flex-wrap: nowrap; border-radius: 16px; }
+  .topbar .seg button { flex: none; font-size: 12px; padding: 6px 10px; white-space: nowrap; }
+  .hero .demo-link { font-size: 14px; }
+}
+
+/* v18: no focus box around a chart after clicking or dragging in it; keyboard users still get one */
+.fig svg:focus { outline: none; }
+.fig svg:focus-visible { outline: 2px solid #121317; outline-offset: 4px; }
+
+.parts li.nonum { padding-left: 0; }
+
+
+
+/* v22: Figure 1's divider knob matches the slider handles in Figures 5 and 9 */
+.sat-handle b { width: 30px !important; height: 30px !important; left: -15px !important; margin-top: -15px !important; background: none !important; box-shadow: none !important; border-radius: 50%; filter: drop-shadow(0 1px 4px rgba(0,0,0,.35)); }
+.sat-handle b svg { width: 30px !important; height: 30px !important; }

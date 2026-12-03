@@ -94,14 +94,14 @@ function hero() {
 /* ---------------- rules over time ---------------- */
 const RULES = [
   ["US Executive Order 14110", "US EO 14110", EO[0], EO[1], "b", "Report clusters above 10²⁰ op/s and training runs above 10²⁶ operations"],
-  ["China generative AI measures", "China gen-AI rules", new Date(2023, 7, 15), null, "b", "Security assessment and filing for services offered in China"],
+  ["China generative AI measures", "China rules", new Date(2023, 7, 15), null, "b", "Security assessment and filing for services offered in China"],
   ["EU AI Act, general-purpose AI", "EU AI Act", new Date(2025, 7, 2), null, "b", "Notify models above 10²⁵, evaluate them and report incidents; enforceable from 2 August 2026"],
   ["California SB 53", "California SB 53", new Date(2026, 0, 1), null, "b", "Publish safety frameworks; report critical incidents (above 10²⁶)"],
   ["Korea AI Basic Act", "Korea AI Act", new Date(2026, 0, 22), null, "b", "Risk management for models above 10²⁶"],
   ["US order of June 2026", "US order, 2026", new Date(2026, 5, 2), null, "v", "Opt-in 30-day review before release"],
   ["New York RAISE Act", "New York RAISE", new Date(2027, 0, 1), null, "b", "Report safety incidents within 72 hours"]];
 function timeline(W) {
-  const narrow = W < 640, rh = 30, lw = narrow ? 112 : 196, H = 26 + RULES.length * rh + 28, svg = sized("timeline", W, H), w = W - lw - 6, pat = hatch(svg, "tl-h", SOFT);
+  const narrow = W < 640, rh = 30, lw = narrow ? 104 : 196, H = 26 + RULES.length * rh + 28, svg = sized("timeline", W, H), w = W - lw - (narrow ? 26 : 6), pat = hatch(svg, "tl-h", SOFT);
   const x = d3.scaleTime().domain([new Date(2023, 0, 1), new Date(2027, 5, 30)]).range([0, w]), g = svg.append("g").attr("transform", `translate(${lw},22)`);
   d3.timeYear.range(new Date(2023, 0, 1), new Date(2027, 1, 1)).forEach(d => { g.append("line").attr("class", "grid").attr("x1", x(d)).attr("x2", x(d)).attr("y1", 0).attr("y2", RULES.length * rh); g.append("text").attr("class", "ax").attr("x", x(d) + 4).attr("y", RULES.length * rh + 18).text(d.getFullYear()); });
   RULES.forEach(([name, short, s, e, kind, what], i) => {
@@ -144,7 +144,7 @@ const F1 = {
     [[0, R(0.92), 0.85], [0.5, R(0.72), 0.4], [1, R(0.5), 0]].forEach(([o, c, op]) => rg.append("stop").attr("offset", o).attr("stop-color", c).attr("stop-opacity", op));
     const lin = (id, a, b) => { const g = defs.append("linearGradient").attr("id", id).attr("x1", 0).attr("y1", 1).attr("x2", 0).attr("y2", 0); g.append("stop").attr("offset", 0).attr("stop-color", a); g.append("stop").attr("offset", 1).attr("stop-color", b); };
     const land = defs.append("linearGradient").attr("id", "land").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 1); land.append("stop").attr("offset", 0).attr("stop-color", "#f3efe9"); land.append("stop").attr("offset", 1).attr("stop-color", "#e8e2d9");
-    svg.append("g").selectAll("path").data(feats).join("path").attr("d", path).attr("fill", "url(#land)").attr("stroke", "#fff").attr("stroke-width", us ? 1 : 0.5);
+    svg.append("g").selectAll("path").data(feats).join("path").attr("d", path).attr("fill", "#ecebe9").attr("stroke", "#fff").attr("stroke-width", us ? 1 : 0.5);
     this.img = svg.append("image").attr("width", W).attr("height", H).attr("preserveAspectRatio", "none").style("pointer-events", "none");
     this.iso = svg.append("g").style("pointer-events", "none").attr("fill", "none").attr("stroke", R(0.85)).attr("stroke-opacity", 0.3);
     if (us) svg.append("path").datum(topojson.mesh(D.states, D.states.objects.states, (a, b) => a !== b)).attr("d", path).attr("fill", "none").attr("stroke", "#fff").attr("stroke-width", 0.7).attr("stroke-opacity", 0.6).style("pointer-events", "none");
@@ -224,7 +224,7 @@ const F1 = {
     this.spk.attr("opacity", d => on(d) ? 1 : 0.15); this.glow.attr("opacity", d => on(d) ? 1 : 0.2);
     this.share.selectAll("rect").attr("fill", s => op && s.op === op ? INK : s.op === "Other companies" ? G2 : R(0.72));
   },
-  play() { const n = this.mon.length - 1; if (this.tf >= n) this.set(0); const t0 = this.tf || 0, per = reduceMotion ? 40 : 240; let last = -1e9;
+  play() { const n = this.mon.length - 1; if (this.tf >= n) this.set(0); const t0 = this.tf || 0, per = reduceMotion ? 40 : 209; let last = -1e9;
     this.timer = d3.timer(el => { const tf = t0 + el / per; if (tf >= n) { this.set(n); return this.stop(); } if (el - last < 30) return; last = el; this.set(tf); }); d3.select("#f1-play").html(PAUSE); },
   stop() { if (this.timer) this.timer.stop(); this.timer = null; d3.select("#f1-play").html(PLAY); },
 };
@@ -253,16 +253,16 @@ const SAT = {
     layer(s.before[0], "before"); const after = layer(s.after[0], "after");
     const mpp = 156543.03 * Math.cos(lr) / n, bar = 500 / mpp, ov = wrap.append("svg").attr("class", "sat-ov").attr("width", W).attr("height", H);
     const lb = { attr: () => lb }, la = lb;
-    const foot = d3.select("#sat-foot").html(""), fs = foot.append("svg").attr("width", W).attr("height", 30).attr("viewBox", `0 0 ${W} 30`);
-    fs.append("text").attr("class", "ax").attr("x", 0).attr("y", 14).text(`\u2190 ${s.before[1]}`);
-    fs.append("text").attr("class", "ax").attr("x", W).attr("y", 14).attr("text-anchor", "end").text(`${s.after[1]} \u2192`);
-    fs.append("rect").attr("x", W / 2 - bar / 2).attr("y", 8).attr("width", bar).attr("height", 3).attr("fill", INK);
-    [W / 2 - bar / 2, W / 2 + bar / 2].forEach(x => fs.append("rect").attr("x", x - 0.75).attr("y", 5).attr("width", 1.5).attr("height", 9).attr("fill", INK));
-    fs.append("text").attr("class", "ax").attr("x", W / 2).attr("y", 27).attr("text-anchor", "middle").text("500 m");
+    const sn = W < 560, fy = sn ? 18 : 0, foot = d3.select("#sat-foot").html(""), fs = foot.append("svg").attr("width", W).attr("height", 30 + fy).attr("viewBox", `0 0 ${W} ${30 + fy}`);
+    fs.append("text").attr("class", "ax").attr("x", 0).attr("y", 14).text(`← ${s.before[1]}`);
+    fs.append("text").attr("class", "ax").attr("x", W).attr("y", 14).attr("text-anchor", "end").text(`${s.after[1]} →`);
+    fs.append("rect").attr("x", W / 2 - bar / 2).attr("y", 8 + fy).attr("width", bar).attr("height", 3).attr("fill", INK);
+    [W / 2 - bar / 2, W / 2 + bar / 2].forEach(x => fs.append("rect").attr("x", x - 0.75).attr("y", 5 + fy).attr("width", 1.5).attr("height", 9).attr("fill", INK));
+    fs.append("text").attr("class", "ax").attr("x", W / 2).attr("y", 27 + fy).attr("text-anchor", "middle").text("500 m");
     const f = D.facilities.find(q => q.name === s.name), [h] = f ? capAt(f, new Date(2026, 10, 1)) : [0];
     d3.select("#sat-name").text(s.place);
-    const handle = wrap.append("div").attr("class", "sat-handle").html('<i></i><b><svg viewBox="0 0 24 24"><path d="M9 6l-5 6 5 6M15 6l5 6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>');
-    const set = fr => { this.frac = Math.max(0, Math.min(1, fr)); const X = this.frac * W; after.style("clip-path", `inset(0 0 0 ${X}px)`); handle.style("left", X + "px"); lb.attr("opacity", X > 140 ? 1 : 0); la.attr("opacity", X < W - 140 ? 1 : 0); };
+    const handle = wrap.append("div").attr("class", "sat-handle").html('<i></i><b><svg viewBox="-15 -15 30 30"><circle r="13" fill="#fff" stroke="#121317" stroke-width="2"/><path d="M-8,0l4.5,-4.5v9zM8,0l-4.5,-4.5v9z" fill="#121317"/></svg></b>');
+    const set = fr => { this.frac = Math.max(0, Math.min(1, fr)); const X = this.frac * W; after.style("clip-path", `inset(0 0 0 ${X}px)`); handle.style("left", X + "px"); };
     wrap.call(d3.drag().on("start drag", ev => set(ev.x / W))); wrap.on("click", ev => set(d3.pointer(ev)[0] / W)); this.setFrac = set;
     set(this.frac);
   },
@@ -285,8 +285,8 @@ const F2 = {
     legend("#f2-legend", [{ type: "ring", color: R(0.85), label: "Facility, sized by computing power" }, { type: "dot", color: INK, label: "Crossed while reporting was required" }, { type: "ramp", color: `linear-gradient(90deg, ${R(0.08)}, ${R(0.45)})`, label: "Total computing power above the threshold" }]);
   },
   draw(W) {
-    const narrow = W < 640, m = { l: 4, r: 4, t: 34, b: 34 }, H = narrow ? 420 : 520, svg = sized("f2", W, H), w = W - m.l - m.r, h = H - m.t - m.b;
-    const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`), x = d3.scaleTime().domain([new Date(2024, 3, 1), NOW]).range([narrow ? 16 : 30, w - (narrow ? 16 : 30)]);
+    const narrow = W < 640, m = { l: 4, r: 4, t: 34, b: 70 }, H = narrow ? 456 : 556, svg = sized("f2", W, H), w = W - m.l - m.r, h = H - m.t - m.b;
+    const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`), x = d3.scaleTime().domain([new Date(2024, 3, 1), NOW]).range([narrow ? 64 : 84, w - (narrow ? 64 : 84)]);
     Object.assign(this, { g, x, w, h, narrow, cy: h * 0.5 });
     const defs = svg.append("defs"), rg = defs.append("radialGradient").attr("id", "f2g");
     [[0, R(0.85), 0.5], [0.6, R(0.65), 0.18], [1, R(0.5), 0]].forEach(([o, c, op]) => rg.append("stop").attr("offset", o).attr("stop-color", c).attr("stop-opacity", op));
@@ -297,22 +297,28 @@ const F2 = {
     g.append("path").attr("d", d3.line().x(d => x(d.m)).y(d => ya(d.v)).curve(d3.curveMonotoneX)(tot)).attr("fill", "none").attr("stroke", R(0.55)).attr("stroke-width", 1.2).attr("stroke-opacity", 0.6);
     g.append("path").attr("d", d3.area().x(d => x(d.m)).y0(h).y1(d => ya(d.r)).curve(d3.curveMonotoneX)(tot)).attr("fill", INK).attr("opacity", 0.85);
     // the year ticks and the revocation
+    { const xr = x(EO[1]); g.append("line").attr("x1", xr).attr("x2", xr).attr("y1", 44).attr("y2", h).attr("stroke", INK).attr("stroke-width", 0.9).attr("stroke-dasharray", "2 4").attr("opacity", 0.6); chartMark(g, xr, 44, xr + 18, 22); }
+    chartKey("#f2-key", "US reporting duty revoked, 20 January 2025.", "Facilities to the left of the line crossed the threshold while it applied; the nine in black reported. None has since.");
     d3.timeMonth.range(x.domain()[0], NOW, 3).forEach(d => g.append("line").attr("x1", x(d)).attr("x2", x(d)).attr("y1", h).attr("y2", h + (d.getMonth() ? 4 : 8)).attr("stroke", G2));
     [2025, 2026].forEach(y => g.append("text").attr("class", "ax").attr("x", x(new Date(y, 0, 1))).attr("y", h + 22).attr("text-anchor", "middle").text(y));
     g.append("line").attr("x1", 0).attr("x2", w).attr("y1", h + 0.5).attr("y2", h + 0.5).attr("stroke", G2);
-    const xr = x(EO[1]); g.append("line").attr("x1", xr).attr("x2", xr).attr("y1", 60).attr("y2", h).attr("stroke", INK).attr("stroke-width", 1).attr("stroke-dasharray", "3 3");
-    g.append("text").attr("class", "ax").attr("x", xr).attr("y", 50).attr("text-anchor", "middle").text("Revoked");
-    this.counter = g.append("text").attr("class", "ax").attr("y", 50).style("fill", INK);
     this.glow = g.append("g").style("pointer-events", "none").selectAll("circle").data(this.fs).join("circle").attr("fill", "url(#f2g)").style("mix-blend-mode", "multiply");
-    this.dots = g.append("g").selectAll("circle").data(this.fs).join("circle").style("cursor", "pointer").attr("stroke-width", 1.4)
+    this.dots = g.append("g").attr("class", "f2-dots").selectAll("circle").data(this.fs).join("circle").style("cursor", "pointer").attr("stroke-width", 1.4)
       .on("mousemove", (ev, d) => { this.focus(d.op); showTip(ev, `<b>${d.f.name}</b><div class="t-muted">${d.op} · ${d.f.country}</div>${trow("Crossed the threshold", d3.timeFormat("%-d %b %Y")(d.dt))}${trow("Computing power then", fmtH(d.h0) + " H100e")}${trow("Computing power today", fmtH(d.h1) + " H100e")}${trow("Reported to a government", d.rep ? "yes, until January 2025" : "no")}`); })
       .on("mouseleave", () => { this.focus(null); hideTip(); });
     this.labs = g.append("g").style("pointer-events", "none");
-    const rule = g.append("line").attr("y1", 58).attr("y2", h).attr("stroke", INK).attr("stroke-dasharray", "2 3").attr("opacity", 0).style("pointer-events", "none");
-    g.insert("rect", ":first-child").attr("x", 0).attr("y", -20).attr("width", w).attr("height", h + 20).attr("fill", "transparent")
-      .on("mousemove", ev => { const t = x.invert(d3.pointer(ev)[0]); rule.attr("x1", x(t)).attr("x2", x(t)).attr("opacity", 0.6); this.count(t, x(t)); })
-      .on("mouseleave", () => { rule.attr("opacity", 0); this.count(NOW); });
-    this.layout(false); this.count(NOW);
+    // the slider: drag the line (or its handle) along time; facilities appear as they cross
+    const [x0, x1] = x.range(), at = px => x.invert(Math.max(x0, Math.min(x1, px)));
+    g.insert("rect", ":first-child").attr("x", 0).attr("y", 0).attr("width", w).attr("height", h + 56).attr("fill", "transparent").style("cursor", "ew-resize")
+      .call(d3.drag().on("start drag", ev => this.count(at(ev.x))));
+    const hd = (this.hd = g.append("g").style("cursor", "ew-resize").style("touch-action", "none"));
+    hd.append("rect").attr("x", -14).attr("y", 10).attr("width", 28).attr("height", h + 6).attr("fill", "transparent");
+    hd.append("line").attr("y1", 22).attr("y2", h).attr("stroke", INK).attr("stroke-width", 2);
+    const kn = hd.append("g").attr("transform", `translate(0,${h})`); kn.append("circle").attr("r", 13).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 2); kn.append("path").attr("d", "M-8,0l4.5,-4.5v9zM8,0l-4.5,-4.5v9z").attr("fill", INK);
+    this.pill = hd.append("g").attr("transform", "translate(0,10)"); this.pillR = this.pill.append("rect").attr("y", -13).attr("height", 26).attr("rx", 13).attr("fill", INK); this.pillT = this.pill.append("text").attr("class", "pill-t").attr("text-anchor", "middle").attr("dy", "0.34em").style("font-size", "12.5px");
+    hd.call(d3.drag().on("start drag", ev => this.count(at(ev.x))));
+    svg.attr("tabindex", 0).on("keydown", ev => { if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); this.count(d3.timeMonth.offset(this.t, ev.key === "ArrowRight" ? 1 : -1)); } });
+    this.layout(false); this.count(this.t || NOW);
   },
   layout(anim) {
     const { x, cy, h, narrow } = this, now = this.size === "now", rMax = narrow ? 22 : 40, hm = d3.max(this.fs, d => d.h1);
@@ -330,12 +336,14 @@ const F2 = {
       const t = this.labs.append("text").attr("x", n.x).attr("y", n.y - 3).attr("text-anchor", "middle"); t.append("tspan").attr("class", "bub-n").text(nm); t.append("tspan").attr("class", "bub-v").attr("x", n.x).attr("dy", "1.25em").text(fmtH(now ? d.h1 : d.h0)); });
     dur ? setTimeout(show, dur) : show();
   },
-  count(t, px) {
-    const k = this.fs.filter(d => d.dt <= t), rep = k.filter(d => d.rep && t < EO[1]).length;
-    const right = px > this.w - 120; this.counter.attr("x", px == null ? 0 : px + (right ? -6 : 6)).attr("text-anchor", right ? "end" : "start").text(px == null ? "" : `${k.length} by ${mdate(t)}`);
-    this.dots.attr("opacity", d => d.dt <= t && (!this.op || d.op === this.op) ? 1 : 0.15); this.glow.attr("opacity", d => d.dt <= t ? 1 : 0.1);
+  count(t) {
+    const { x } = this; t = new Date(Math.max(+x.domain()[0], Math.min(+NOW, +t))); this.t = t;
+    const k = this.fs.filter(d => d.dt <= t).length, px = x(t), lbl = `◀  ${mdate(t)}  ▶`, pw = lbl.length * 7.4 + 28, [x0, x1] = x.range();
+    this.hd.attr("transform", `translate(${px},0)`); d3.select("#f2-size-name").text(`${k} facilities above the threshold`);
+    this.pillR.attr("x", -pw / 2).attr("width", pw); this.pillT.attr("x", 0).text(lbl);
+    this.dots.attr("opacity", d => d.dt <= t && (!this.op || d.op === this.op) ? 1 : 0.12); this.glow.attr("opacity", d => d.dt <= t ? 1 : 0.08);
   },
-  focus(op) { this.op = op; this.dots.attr("opacity", d => !op || d.op === op ? 1 : 0.15); this.glow.attr("opacity", d => !op || d.op === op ? 1 : 0.15); },
+  focus(op) { this.op = op; const t = this.t || NOW; this.dots.attr("opacity", d => d.dt <= t && (!op || d.op === op) ? 1 : 0.12); this.glow.attr("opacity", d => d.dt <= t && (!op || d.op === op) ? 1 : 0.08); },
 };
 
 /* ---------------- shared isometric drawing helpers for the illustrations ---------------- */
@@ -551,7 +559,7 @@ const F3 = {
     this.sel = "any";
     seg("f3-pick", F3R.map(r => [r.k, r.label]), this.sel, v => { this.sel = v; this.focus(true); });
     responsive("#f3-wrap", w => this.draw(w));
-    legend("#f3-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => R(0.04 + 0.6 * t)).join(",")})`, label: "Density of training runs" }, { type: "ring", color: R(0.85), label: "Run above 10²⁵ operations" }, { type: "dot", color: INK, label: "Reached by the selected rule" }, { type: "line", color: INK, label: "Largest run to date" }]);
+    legend("#f3-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => R(0.04 + 0.6 * t)).join(",")})`, label: "Density of training runs" }, { type: "ring", color: R(0.85), label: "Run above 10²⁵ operations" }, { type: "dot", color: INK, label: "Reached by the selected rule" }, { type: "outline", color: INK, label: "Where each rule applies (numbered)" }, { type: "line", color: INK, label: "Largest run to date" }]);
   },
   draw(W) {
     const narrow = W < 640, m = { l: 40, r: 10, t: 40, b: 30 }, H = narrow ? 450 : 552, svg = sized("f3", W, H), w = W - m.l - m.r, h = H - m.t - m.b;
@@ -566,18 +574,18 @@ const F3 = {
     const gmax = d3.max(G), cv = document.createElement("canvas"); cv.width = gw; cv.height = gh; const ctx = cv.getContext("2d"), im = ctx.createImageData(gw, gh);
     for (let i = 0; i < G.length; i++) { const v = Math.pow(G[i] / gmax, 0.7); if (v < 0.03) continue; const c = d3.rgb(R(0.03 + 0.5 * v)); im.data[i * 4] = c.r; im.data[i * 4 + 1] = c.g; im.data[i * 4 + 2] = c.b; im.data[i * 4 + 3] = Math.round(255 * Math.min(1, v * 1.8) * 0.75); }
     ctx.putImageData(im, 0, 0);
-    g.append("image").attr("href", cv.toDataURL()).attr("width", w).attr("height", h).attr("preserveAspectRatio", "none");
+    this.img = g.append("image").attr("href", cv.toDataURL()).attr("width", w).attr("height", h).attr("preserveAspectRatio", "none");
     g.append("g").attr("transform", `scale(${cell})`).attr("fill", "none").attr("stroke", R(0.75)).attr("stroke-opacity", 0.35).attr("stroke-width", 0.8 / cell).selectAll("path").data(d3.contours().size([gw, gh]).thresholds(d3.range(1, 7).map(k => gmax * Math.pow(k / 7, 1.4)))(G)).join("path").attr("d", d3.geoPath());
     [1e18, 1e20, 1e22, 1e24].forEach(v => g.append("text").attr("class", "ax").attr("x", -8).attr("y", y(v)).attr("dy", "0.32em").attr("text-anchor", "end").text(pow10(Math.round(Math.log10(v)))));
     yearsX(g, x, h, new Date(2018, 0, 1), new Date(2026, 11, 31), narrow ? 2 : 1);
     g.append("line").attr("x1", 0).attr("x2", w).attr("y1", h + 0.5).attr("y2", h + 0.5).attr("stroke", G2);
     [[1e25, "10²⁵"], [1e26, "10²⁶"]].forEach(([v, l]) => { g.append("line").attr("x1", 0).attr("x2", w).attr("y1", y(v)).attr("y2", y(v)).attr("stroke", INK).attr("stroke-width", 0.8).attr("stroke-dasharray", "2 4").attr("opacity", 0.6); g.append("text").attr("class", "ax").attr("x", -8).attr("y", y(v)).attr("dy", "0.32em").attr("text-anchor", "end").style("fill", INK).text(l); });
-    g.append("g").selectAll("circle").data(pts.filter(r => r.c < 1e25)).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 1.2 : 1.6).attr("fill", INK).attr("fill-opacity", 0.42);
+    this.small = g.append("g").selectAll("circle").data(pts.filter(r => r.c < 1e25)).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 1.2 : 1.6).attr("fill", INK).attr("fill-opacity", 0.42);
     let mx = 0; const fr = D.runs.slice().sort((a, b) => a.dt - b.dt).map(r => { mx = Math.max(mx, r.c); return { dt: r.dt, c: mx }; }).filter(d => d.c >= 1e18); fr.push({ dt: NOW, c: mx });
     g.append("path").attr("d", d3.line().x(d => x(d.dt)).y(d => y(d.c)).curve(d3.curveStepAfter)(fr)).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.3);
     // the selected rule: its window along the top, its threshold drawn solid within the window
-    this.boxes = g.insert("g", "image").style("pointer-events", "none");
-    g.append("g").style("pointer-events", "none").selectAll("circle").data(large).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 11 : 16).attr("fill", "url(#f3g)").style("mix-blend-mode", "multiply");
+    this.ruleBox = g.append("path").attr("fill", INK).attr("fill-opacity", 0.035).attr("stroke", INK).attr("stroke-opacity", 0.45).attr("stroke-width", 1).attr("stroke-linejoin", "round").style("pointer-events", "none"); this.ruleMark = g.append("g");
+    this.glows = g.append("g").style("pointer-events", "none").selectAll("circle").data(large).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 11 : 16).attr("fill", "url(#f3g)").style("mix-blend-mode", "multiply");
     this.big = g.append("g").selectAll("circle").data(large).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 4.5 : 6).attr("stroke-width", 1.6);
     const ring = g.append("circle").attr("r", 10).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.4).attr("opacity", 0).style("pointer-events", "none"), tag = g.append("text").attr("class", "map-lab").style("font-size", "12px").style("pointer-events", "none");
     const names = { eo14110: "US EO 14110", euai: "EU AI Act", sb53: "California SB 53", korea: "Korea AI Act", china: "China" };
@@ -592,16 +600,34 @@ const F3 = {
     if (!this.g) return;
     const R0 = F3R.find(r => r.k === this.sel), { x, y, w } = this, hit = r => R0.k === "any" ? r.duties.length > 0 : r.duties.includes(R0.k), dur = anim && !reduceMotion ? 400 : 0;
     this.big.transition().duration(dur).attr("fill", r => hit(r) ? INK : "rgba(255,255,255,0.4)").attr("stroke", r => hit(r) ? "#fff" : R(0.85));
-    // the region the rule reaches: from its start (to its end) and above its threshold; for any rule, the union of them all
-    const end = new Date(2027, 0, 1), rs = R0.k === "any" ? F3R.filter(r => r.s) : [R0], ms = d3.timeMonth.range(new Date(2018, 0, 1), end).concat([end]);
-    const th = m => d3.min(rs.filter(r => r.s <= m && (!r.e || m < r.e)), r => r.t), pts = [];
-    ms.forEach((m, i) => { const t = th(m), prev = i ? th(ms[i - 1]) : undefined; if (t !== prev) { if (prev !== undefined) pts.push([x(m), y(prev)]); pts.push([x(m), t !== undefined ? y(t) : 0]); } });
-    if (th(ms[ms.length - 1]) !== undefined) pts.push([w, y(th(ms[ms.length - 1]))]);
-    const xs = pts.map(p => p[0]), d = pts.length ? `M${xs[0]},0` + pts.map(p => `L${p[0]},${p[1]}`).join("") + `L${xs[xs.length - 1]},0Z` : "";
-    this.boxes.selectAll("path").data([0]).join("path").attr("d", d).attr("fill", "#ece4da").attr("stroke", INK).attr("stroke-width", 1).attr("stroke-dasharray", "4 3").attr("stroke-opacity", 0.75);
-    if (dur) this.boxes.attr("opacity", 0).transition().duration(dur).attr("opacity", 1);
+    // each rule's reach as a quiet box (from the day it took effect, above its threshold) with its own number, explained in the key beneath
+    const end = new Date(2027, 0, 1), sup = v => pow10(Math.round(Math.log10(v))), NUM = { eo14110: 1, euai: 2, sb53: 3, korea: 4, china: 5 };
+    const rs = R0.k === "any" ? F3R.filter(r => r.s) : [R0];
+    const boxOf = r => ({ r, x0: Math.max(0, x(r.s)), x1: Math.min(w, x(r.e || end)), yT: y(r.t) });
+    const bs = rs.map(boxOf);
+    if (R0.k === "any") {   // the combined reach as one outline: the lowest threshold in force at each date
+      const ms = d3.timeMonth.range(new Date(2018, 0, 1), end).concat([end]), th = m => d3.min(rs.filter(r => r.s <= m && (!r.e || m < r.e)), r => r.t), pts = [];
+      ms.forEach((m, i) => { const t = th(m), prev = i ? th(ms[i - 1]) : undefined; if (t !== prev) { if (prev !== undefined) pts.push([x(m), y(prev)]); pts.push([x(m), t !== undefined ? y(t) : 0]); } });
+      if (th(ms[ms.length - 1]) !== undefined) pts.push([w, y(th(ms[ms.length - 1]))]);
+      this._anyX0 = pts.length ? pts[0][0] : 0;
+      this.ruleBox.attr("d", pts.length ? `M${pts[0][0]},0` + pts.map(p => `L${p[0]},${p[1]}`).join("") + `L${pts[pts.length - 1][0]},0Z` : "");
+    } else this.ruleBox.attr("d", bs.map(b => `M${b.x0},0H${b.x1}V${b.yT}H${b.x0}Z`).join(""));
+    this.ruleMark.selectAll("*").remove();
+    // where each number sits: off the box edge, in a direction that keeps the five apart
+    const SPOT = { eo14110: b => [(b.x0 + b.x1) / 2, 0, 0, -1], euai: b => [b.x0, b.yT * 0.32, -1, 0], sb53: b => [b.x0, 0, -1, -1], korea: b => [b.x0 + 26, 0, 1, -1], china: b => [b.x0, b.yT * 0.5, -1, 0] };
+    if (R0.k === "any") { const ax = this._anyX0, ay = y(1e25) * 0.5; chartMark(this.ruleMark, ax, ay, Math.max(22, ax - 30), ay, "1–5"); }
+    else bs.forEach(b => { const [ax, ay, dx, dy] = SPOT[b.r.k](b), bx = Math.max(12, Math.min(w - 12, ax + dx * 24)), by = ay + (dy ? dy * 22 : 0) + (dx && !dy ? 0 : 0);
+      chartMark(this.ruleMark, ax, ay, dx ? bx : bx + 0, dy ? by : ay - 0.01, NUM[b.r.k]); });
+    const DESC = {
+      eo14110: ["US Executive Order 14110.", `Required reporting of training runs above ${sup(1e26)} operations, January 2024 to January 2025.`],
+      euai: ["EU AI Act.", `Providers must notify the Commission of models trained above ${sup(1e25)} operations, from August 2025.`],
+      sb53: ["California SB 53.", `Obligations for developers of models trained above ${sup(1e26)} operations, from January 2026.`],
+      korea: ["Korea AI Basic Act.", `Obligations for models trained above ${sup(1e26)} operations, from January 2026.`],
+      china: ["China's generative AI measures.", `Apply to services offered in China; we count runs above ${sup(1e25)} operations from August 2023.`] };
+    chartKeys("#f3-key", rs.map(r => [NUM[r.k], ...DESC[r.k]]));
+    if (dur) this.ruleBox.attr("opacity", 0).transition().duration(dur).attr("opacity", 1);
+    d3.select('#f3-pick-name').text(R0.label);
     const L = D.runs.filter(r => r.c >= 1e25), k = L.filter(hit).length;
-    d3.select("#f3-stat").html(`<b>${k}</b> of the ${L.length} runs above 10²⁵ operations were reached by ${R0.k === "any" ? "a binding rule" : R0.label} when released`);
   },
 };
 
@@ -616,19 +642,20 @@ const F4 = {
     const runs = D.runs.slice().sort((a, b) => a.dt - b.dt);
     this.rows = this.rowsT.map(([t, l]) => { const fs = D.facilities.map(f => ({ f, ops: capAt(f, t)[0] * UTILK })).filter(d => d.ops > 0); let fr = null; runs.forEach(r => { if (r.dt <= t && (!fr || r.c > fr.c)) fr = r; }); return { t, l, fs, fr }; });
     this.th = 1e26;
+    seg("f4-th", [["1e25", "EU AI Act"], ["1e26", "Former US rule, California, Korea"]], "1e26", v => this.move(+v, true));
     responsive("#f4-wrap", w => this.draw(w));
     legend("#f4-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => R(0.12 + 0.8 * t)).join(",")})`, label: "Facility beyond the threshold, shaded by run size" }, { type: "dot", color: G2, label: "Facility below it" }, { type: "dia", color: INK, label: "Largest run released by that date" }]);
   },
   draw(W) {
-    const narrow = W < 640, m = { l: narrow ? 8 : 128, r: narrow ? 8 : 70, t: 70, b: 62 }, rowH = narrow ? 72 : 86, H = m.t + this.rows.length * rowH + m.b, svg = sized("f4", W, H), w = W - m.l - m.r;
+    const narrow = W < 640, m = { l: narrow ? 8 : 128, r: narrow ? 8 : 70, t: 70, b: 60 }, rowH = narrow ? 72 : 86, H = m.t + this.rows.length * rowH + m.b, svg = sized("f4", W, H), w = W - m.l - m.r;
     const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`), x = d3.scaleLog().domain([6e23, 4e27]).range([0, w]).clamp(true), hh = this.rows.length * rowH;
     Object.assign(this, { g, x, w, hh, rowH, narrow, col: d3.scaleLog().domain([6e23, 4e27]).range([0.12, 0.92]).clamp(true) });
-    [24, 25, 26, 27].forEach(e => { g.append("line").attr("class", "grid").attr("x1", x(10 ** e)).attr("x2", x(10 ** e)).attr("y1", 0).attr("y2", hh); g.append("text").attr("class", "ax").attr("x", x(10 ** e)).attr("y", hh + 18).attr("text-anchor", "middle").text(pow10(e)); });
-    g.append("text").attr("class", "ax").attr("x", 0).attr("y", hh + 34).text(narrow ? "Largest run in 100 days (operations)" : "Largest training run each facility could perform within 100 days (operations)");
+    [24, 25, 26, 27].forEach(e => { g.append("line").attr("class", "grid").attr("x1", x(10 ** e)).attr("x2", x(10 ** e)).attr("y1", 0).attr("y2", hh); g.append("text").attr("class", "ax").attr("x", x(10 ** e)).attr("y", hh + 26).attr("text-anchor", "middle").text(pow10(e)); });
+    g.append("text").attr("class", "ax").attr("x", 0).attr("y", hh + 48).text(narrow ? "Largest run in 100 days (operations)" : "Largest training run each facility could perform within 100 days (operations)");
     // the legal thresholds as fixed ticks on the axis; click one to move the line there
     [[1e25, "EU"], [1e26, narrow ? "US, CA, KR" : "Former US, California, Korea"]].forEach(([v, l]) => { const q = g.append("g").style("cursor", "pointer").on("click", () => this.move(v, true));
       q.append("line").attr("x1", x(v)).attr("x2", x(v)).attr("y1", 0).attr("y2", hh).attr("stroke", INK).attr("stroke-width", 0.9).attr("stroke-dasharray", "2 4").attr("opacity", 0.55);
-      q.append("text").attr("class", "lab-xs").attr("x", x(v)).attr("y", hh + 50).attr("text-anchor", "middle").style("fill", "#6b645c").text(`▲ ${l}`); });
+    });
     this.nodes = [];
     this.rows.forEach((r, i) => { const cy = i * rowH + rowH / 2;
       g.append("line").attr("x1", 0).attr("x2", w).attr("y1", cy).attr("y2", cy).attr("stroke", G0);
@@ -665,12 +692,12 @@ const F4 = {
     const e = Math.log10(th), lbl = `${(th / 10 ** Math.floor(e)).toFixed(1).replace(".0", "")}×${pow10(Math.floor(e))} ops · ${fmtH(th / UTILK)} H100s`;
     const pl = "\u25C0  " + lbl + "  \u25B6"; this.hdTx.text(pl); this.hdR.attr("x", -(pl.length * 3.6 + 14)).attr("width", pl.length * 7.2 + 28);
     const flip = px > w - 60;
-    this.pills.forEach((p, i) => { const n = this.rows[i].fs.filter(d => d.ops >= th).length, t = `${n} beyond`, wd = t.length * 6.8 + 16;
+    this.pills.forEach((p, i) => { const n = this.rows[i].fs.filter(d => d.ops >= th).length, t = `${n} beyond`, wd = t.length * 7.4 + 18;
       p.select("rect").attr("x", flip ? -wd - 6 : 6).attr("width", wd).attr("fill", n ? INK : "#fff");
       const tx = p.select("text").attr("x", flip ? -wd + 2 : 14).style("fill", n ? "#fff" : INK), from = p.datum().n; p.datum({ n });
       if (from === n || reduceMotion) tx.text(t); else tx.transition().duration(300).tween("text", function () { const f = d3.interpolateRound(from, n); return k => { this.textContent = `${f(k)} beyond`; }; }); });
     this.dots.attr("fill", n => n.ops >= th ? R(this.col(n.ops)) : G2);
-    d3.select("#f4-stat").html(`Facilities able to run more than <b>${lbl.split(" ops")[0]}</b> operations in 100 days: <b>${this.pills.map(p => p.datum().n).join(" → ")}</b>`);
+    d3.select("#f4-name").text(`More than ${lbl.split(" ops")[0]} operations`); d3.selectAll("#f4-th button").classed("on", d => Math.abs(Math.log10(th) - Math.log10(+d[0])) < 0.01);
   },
 };
 
@@ -685,7 +712,7 @@ const F5A = {
     let best = 0; this.recs = [];
     E.forEach(m => { if (!m.open && m.eci > best + 0.5) { best = m.eci; if (m.dt >= new Date(2023, 0, 1)) { const o = E.find(q => q.open && q.eci >= m.eci && q.dt >= m.dt); this.recs.push({ c: m, o, lag: (o ? o.dt - m.dt : NOW - m.dt) / (30.44 * 864e5) }); } } });
     this.order = "date";
-    seg("f5a-sort", [["date", "In release order"], ["lag", "By wait"]], this.order, v => { this.order = v; this.layout(true); });
+    seg("f5a-sort", [["date", "In release order"], ["lag", "By wait"]], this.order, v => { this.order = v; this.layout(true); }); d3.select("#f5a-sort-name").text("Each closed-model record");
     responsive("#f5a-wrap", w => this.draw(w));
     legend("#f5a-legend", [{ type: "sq", color: R(0.55), label: "Months until an open model matched the record" }, { type: "hatch", color: INK, label: "Not yet matched: months so far" }]);
   },
@@ -723,16 +750,16 @@ const F5 = {
     this.mon = d3.timeMonth.range(new Date(2024, 0, 1), new Date(2026, 11, 1)).map(d3.timeFormat("%Y-%m"));
     this.col = v => v == null ? "#f8f6f3" : R(0.04 + 0.92 * Math.min(1, Math.max(0, v) / 15));
     this.sort = "median";
-    seg("f5-sort", [["median", "By median delay"], ["released", "By release date"], ["latest", "By latest delay"]], this.sort, v => { this.sort = v; this.sortRows(true); });
+    seg("f5-sort", [["median", "By median delay"], ["released", "By release date"], ["latest", "By latest delay"]], this.sort, v => { this.sort = v; this.sortRows(true); }); d3.select("#f5-sort-name").text("Months behind, by benchmark");
     responsive("#f5-wrap", w => this.draw(w));
     legend("#f5-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => R(0.04 + 0.92 * t)).join(",")})`, label: "Months the best open-weight model trails, 0 to 15+" }, { type: "sq", color: "#f8f6f3", label: "No comparison that month" }]);
   },
   draw(W) {
-    const narrow = W < 640, lw = narrow ? 104 : 200, rw = 54, rh = narrow ? 12 : 15, n = this.mon.length, w = W - lw - rw, H = 26 + this.rows.length * rh + 30, svg = sized("f5", W, H), cw = w / n;
+    const narrow = W < 640, lw = narrow ? 118 : 200, rw = narrow ? 44 : 54, rh = narrow ? 12 : 15, n = this.mon.length, w = W - lw - rw, H = 26 + this.rows.length * rh + 30, svg = sized("f5", W, H), cw = w / n;
     const gb = svg.append("g").attr("transform", `translate(${lw},22)`), self = this;
-    gb.append("text").attr("class", "ax").attr("x", w + 8).attr("y", -8).text("Median");
+    gb.append("text").attr("class", "ax").attr("x", w + 6).attr("y", -8).text(narrow ? "Med." : "Median");
     this.brow = gb.selectAll("g.r").data(this.rows).join("g").attr("class", "r");
-    this.brow.append("text").attr("class", "lab-xs").attr("x", -8).attr("y", rh / 2).attr("dy", "0.32em").attr("text-anchor", "end").text(r => { const L = narrow ? 16 : 30; return r.benchmark.length > L ? r.benchmark.slice(0, L - 1) + "…" : r.benchmark; });
+    this.brow.append("text").attr("class", "lab-xs").attr("x", -8).attr("y", rh / 2).attr("dy", "0.32em").attr("text-anchor", "end").style("font-size", narrow ? "10px" : null).text(r => { const L = narrow ? 17 : 30; return r.benchmark.length > L ? r.benchmark.slice(0, L - 1) + "…" : r.benchmark; });
     this.brow.each(function (r) { const s = new Map((D.bench_series[r.benchmark] || []).map(([d, v]) => [d.slice(0, 7), v]));
       d3.select(this).selectAll("rect.c").data(self.mon).join("rect").attr("class", "c").attr("x", (mm, j) => j * cw).attr("y", 0.7).attr("width", cw + 0.3).attr("height", rh - 1.4).attr("fill", mm => self.col(s.has(mm) ? s.get(mm) : null))
         .on("mousemove", (ev, mm) => { self.brow.attr("opacity", q => q === r ? 1 : 0.45); showTip(ev, `<b>${r.benchmark}</b>${trow(mdate(new Date(mm + "-15")), s.has(mm) ? (s.get(mm) <= 0.05 ? "open models level" : s.get(mm).toFixed(1) + " months behind") : "no data")}${trow("Median since 2025", r.median_lag.toFixed(1) + " months")}${trow("Released", r.released)}${trow("Models tested", `${r.n_open} open · ${r.n_closed} closed`)}`); })
@@ -775,7 +802,7 @@ const F6 = {
       leaf.filter(fits).append("text").attr("class", "pk-n").attr("text-anchor", "middle").attr("dy", "1.15em").style("fill", ink).text(d => d.data.n);
       const t = svg.append("text").attr("x", cx).attr("y", base + 22).attr("text-anchor", "middle");
       t.append("tspan").attr("class", "pk-big").text(d3.sum(gr.ps, p => p.n));
-      t.append("tspan").attr("class", "pk-cap").attr("x", cx).attr("dy", "1.45em").text(narrow ? names[gr.k].replace("Chinese parent company", "Chinese parent") : names[gr.k]); });
+      t.append("tspan").attr("class", "pk-cap").attr("x", cx).attr("dy", "1.45em").style("font-size", narrow ? "11px" : null).text(narrow ? ({ "US-headquartered": "US", "Chinese parent company": "Chinese", "Other country": "Other", "Headquarters not listed": "Unlisted" })[gr.k] : names[gr.k]); });
   },
 };
 
@@ -798,7 +825,7 @@ const F7I = [
 const F7 = {
   init() {
     this.when = "now"; this.T = { y2024: new Date(2024, 11, 31), now: NOW };
-    seg("f7-t", [["y2024", "End of 2024"], ["now", "November 2026"]], this.when, v => { this.when = v; this.update(true); });
+    seg("f7-t", [["y2024", "Before the revocation"], ["now", "Today"]], this.when, v => { this.when = v; this.update(true); });
     responsive("#f7-wrap", w => this.draw(w));
     legend("#f7-legend", [{ type: "sq", color: INK, label: "Binding duty" }, { type: "sq", color: R(0.16), label: "Partial or voluntary" }, { type: "outline", color: INK, label: "Revoked or rescinded" }]);
   },
@@ -815,7 +842,8 @@ const F7 = {
     Object.assign(this, { narrow });
     F7J.forEach((j, c) => svg.append("text").attr("class", "colh").attr("x", lw + c * cw + cw / 2).attr("y", top - 16).attr("text-anchor", "middle").text(narrow ? j.replace("US federal", "US").replace("California", "Calif.").replace("New York", "NY") : j));
     if (!narrow) svg.append("text").attr("class", "colh").attr("x", W - 4).attr("y", top - 16).attr("text-anchor", "end").text("Binding");
-    F7L.forEach((L, r) => svg.append("text").attr("class", "lab b").attr("x", 0).attr("y", top + r * rh + rh / 2).attr("dy", "0.32em").style("font-size", narrow ? "11.5px" : null).text(L));
+    const SHORTL = { "Chip exports": "Chip exports", "Compute clusters": "Clusters", "Training runs": "Training", "Pre-release testing": "Testing", "Incident reporting": "Incidents", "Open-weight release": "Open weights" };
+    F7L.forEach((L, r) => svg.append("text").attr("class", "lab b").attr("x", 0).attr("y", top + r * rh + rh / 2).attr("dy", "0.32em").style("font-size", narrow ? "11.5px" : null).text(narrow ? SHORTL[L] || L : L));
     const cells = []; F7L.forEach((L, r) => F7J.forEach((j, c) => cells.push({ r, c, j, L })));
     const pad = narrow ? 3 : 5, iw = cw - 2 * pad, ih = rh - 2 * pad;
     this.cell = svg.append("g").selectAll("g").data(cells).join("g").attr("transform", d => `translate(${lw + d.c * cw + pad},${top + d.r * rh + pad})`);
@@ -826,12 +854,26 @@ const F7 = {
     this.update(false);
   },
   update(anim) {
+    d3.select('#f7-t-name').text(this.when === 'now' ? 'November 2026' : 'End of 2024');
     const T = this.T[this.when], dur = anim && !reduceMotion ? 450 : 0, st = d => this.state(d.j, d.r, T);
     this.cell.select("rect").transition().duration(dur).attr("fill", d => ({ bind: INK, part: R(0.16), gone: "#fff", soon: "#fff", none: "#f6f3ef" })[st(d).k]).attr("stroke", d => ({ bind: "none", part: "none", gone: "#8a8279", soon: G2, none: "none" })[st(d).k]).attr("stroke-dasharray", d => st(d).k === "gone" ? "4 3" : st(d).k === "soon" ? "2 3" : null).attr("stroke-width", 1.2);
-    this.cell.select("text").text(d => { const s = st(d); return s.k === "none" ? "" : s.label; }).style("fill", d => ({ bind: "#fff", part: R(0.85), gone: "#6b645c", soon: "#8a8279", none: INK })[st(d).k]).style("font-size", this.narrow ? "9.5px" : null);
+    const SHORT = { Binding: "Bind", Partial: "Part", Voluntary: "Vol.", "Not yet enforced": "Soon", Revoked: "Rev.", Rescinded: "Resc.", Lapsed: "Lapsed" }, lab = l => !this.narrow ? l : SHORT[l] || (l.startsWith("From 20") ? "’" + l.slice(7) : l.slice(0, 5));
+    this.cell.select("text").text(d => { const s = st(d); return s.k === "none" ? "" : lab(s.label); }).style("fill", d => ({ bind: "#fff", part: R(0.85), gone: "#6b645c", soon: "#8a8279", none: INK })[st(d).k]).style("font-size", this.narrow ? "10px" : null);
     this.tally.text((L, r) => F7J.filter(j => this.state(j, r, T).k === "bind").length).classed("zero", (L, r) => !F7J.some(j => this.state(j, r, T).k === "bind"));
   },
 };
+
+/* ---------------- numbered markers on charts, keyed to a list beneath, in the style of the illustrations ---------------- */
+function chartMark(g, x, y, bx, by, n = 1) {
+  const q = g.append("g").style("pointer-events", "none");
+  q.append("line").attr("x1", x).attr("y1", y).attr("x2", bx).attr("y2", by).attr("stroke", "#8a8279").attr("stroke-width", 0.9);
+  q.append("circle").attr("cx", x).attr("cy", y).attr("r", 3).attr("fill", INK).attr("stroke", "#fff").attr("stroke-width", 1.2);
+  const bw = String(n).length > 1 ? String(n).length * 7 + 12 : 21; q.append("rect").attr("x", bx - bw / 2).attr("y", by - 10.5).attr("width", bw).attr("height", 21).attr("rx", 10.5).attr("fill", INK).attr("stroke", "#fff").attr("stroke-width", 2);
+  q.append("text").attr("class", "pmark-t").attr("x", bx).attr("y", by).attr("dy", "0.35em").attr("text-anchor", "middle").text(n);
+  return q;
+}
+const chartKey = (sel, head, body, n = 1) => d3.select(sel).html(`<li><span class="pk-n">${n}</span><span><b>${head}</b> ${body}</span></li>`);
+const chartKeys = (sel, items) => d3.select(sel).html(items.map(([n, head, body]) => `<li><span class="pk-n">${n}</span><span><b>${head}</b> ${body}</span></li>`).join(""));
 
 /* ---------------- idle loops: a figure animates back and forth while it is on screen and nobody is using it ---------------- */
 function idleLoop(sel, tick, every = 30) {
@@ -839,7 +881,7 @@ function idleLoop(sel, tick, every = 30) {
   let timer = null, seen = false, busy = false, wake = null, t0 = 0, last = -1e9, px = null, py = null;
   const run = () => { if (timer || !seen || busy) return; const start = performance.now() - t0; last = -1e9; timer = d3.timer(() => { const e = performance.now() - start; t0 = e; if (e - last < every) return; last = e; tick(e); }); };
   const halt = () => { if (timer) timer.stop(); timer = null; };
-  const engage = () => { busy = true; halt(); clearTimeout(wake); wake = setTimeout(() => { busy = false; run(); }, 4000); };
+  const engage = () => { busy = true; halt(); clearTimeout(wake); wake = setTimeout(() => { busy = false; run(); }, 2000); };
   fig.addEventListener("pointermove", ev => { if (px !== null && Math.hypot(ev.clientX - px, ev.clientY - py) > 2) engage(); px = ev.clientX; py = ev.clientY; }, { passive: true });
   fig.addEventListener("pointerleave", () => { px = py = null; });
   ["pointerdown", "touchstart", "keydown"].forEach(ev => fig.addEventListener(ev, engage, { passive: true }));
@@ -847,11 +889,12 @@ function idleLoop(sel, tick, every = 30) {
 }
 const pingpong = (t, n) => { const k = t % (2 * n); return k <= n ? k : 2 * n - k; };
 function loops() {
-  idleLoop("#f1-wrap", e => { if (!F1.timer && F1.mon) F1.set(pingpong(e / 260 + F1.mon.length - 1, F1.mon.length - 1)); });
-  idleLoop("#sat-wrap", e => SAT.setFrac && SAT.setFrac(0.5 - 0.38 * Math.cos(e / 2200 + Math.PI / 2)));
+  idleLoop("#f1-wrap", e => { if (!F1.timer && F1.mon) F1.set(pingpong(e / 226 + F1.mon.length - 1, F1.mon.length - 1)); });
+  idleLoop("#sat-wrap", e => SAT.setFrac && SAT.setFrac(0.5 - 0.38 * Math.cos(e / 1913 + Math.PI / 2)));
   const cycle = (o, per) => e => { if (!o.set || !o.keys) return; const k = Math.floor(pingpong(e / per, o.keys.length - 1) + 0.5); if (k !== o.cur) { o.cur = k; o.set(o.keys[k]); } };
-  idleLoop("#cluster-wrap", cycle(CLU, 1700), 100); idleLoop("#chip-wrap", cycle(CHIP, 1700), 100);
-  idleLoop("#f4-wrap", e => { if (F4.move) F4.move(10 ** (24.7 + 2.3 * (0.5 - 0.5 * Math.cos(e / 2600 + 1.7)))); }, 60);
+  idleLoop("#cluster-wrap", cycle(CLU, 1478), 100); idleLoop("#chip-wrap", cycle(CHIP, 1478), 100);
+  idleLoop("#f2-wrap", e => { if (F2.hd) { const a = +new Date(2024, 3, 1), f = 0.5 + 0.5 * Math.cos(e / 2609); F2.count(new Date(a + (+NOW - a) * f)); } }, 60);
+  idleLoop("#f4-wrap", e => { if (F4.move) F4.move(10 ** (24.7 + 2.3 * (0.5 - 0.5 * Math.cos(e / 2261 + 1.7)))); }, 60);
 }
 
 /* ---------------- reading mode: the full explorable article, or the figures alone ---------------- */
