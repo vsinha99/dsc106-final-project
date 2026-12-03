@@ -255,3 +255,8 @@ main figure figcaption sup { top: -.45em; } main figure figcaption sub { top: .2
 .hero .who .faces img:first-child { margin-left: 0; }
 .hero .who span { font-size: 17.5px; line-height: 26px; color: #3c4043; }
 @media (max-width: 700px) { .hero .who { gap: 12px; } .hero .who .faces img { width: 36px; height: 36px; margin-left: -11px; } .hero .who span { font-size: 15px; line-height: 22px; } }
+
+/* v16: link to the demo video under the authors */
+.hero .demo-link { margin-top: 20px; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 15px; color: #121317; text-decoration: none; border: 1px solid #d6d1ca; border-radius: 18px; padding: 7px 15px 7px 12px; }
+.hero .demo-link svg { width: 14px; height: 14px; color: #ad1759; }
+.hero .demo-link:hover { background: #f8f6f3; }
