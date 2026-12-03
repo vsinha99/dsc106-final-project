@@ -240,3 +240,10 @@ body.vis-only main section > h2:first-child + figure { margin-top: 20px !importa
 @media (max-width: 700px) { .brand { font-size: 15px; } .view-seg button { font-size: 12px; padding: 6px 10px; } }
 body.vis-only .toc li:has(a[href="#recs"]), body.vis-only .toc li:has(a[href="#appendix"]), body.vis-only .toc li:has(a[href="#method"]) { display: none; }
 .topbar { background: #fff; }
+
+/* v14: one caption style for every figure: same size, line height, width and alignment; superscripts no longer push lines apart */
+main figure figcaption { font-size: 14px !important; line-height: 22px !important; font-style: italic; color: #5f6368; text-align: left !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; padding: 0 !important; }
+main figure figcaption b { font-style: normal; font-weight: 500; color: #3c4043; }
+main figure figcaption sup, main figure figcaption sub { font-size: .72em; line-height: 0; position: relative; vertical-align: baseline; }
+main figure figcaption sup { top: -.45em; } main figure figcaption sub { top: .25em; }
+@media (max-width: 700px) { main figure figcaption { font-size: 13px !important; line-height: 20px !important; } }
