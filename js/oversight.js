@@ -296,24 +296,21 @@ const F2 = {
     g.append("path").attr("d", d3.area().x(d => x(d.m)).y0(h).y1(d => ya(d.v)).curve(d3.curveMonotoneX)(tot)).attr("fill", "url(#f2a)");
     g.append("path").attr("d", d3.line().x(d => x(d.m)).y(d => ya(d.v)).curve(d3.curveMonotoneX)(tot)).attr("fill", "none").attr("stroke", R(0.55)).attr("stroke-width", 1.2).attr("stroke-opacity", 0.6);
     g.append("path").attr("d", d3.area().x(d => x(d.m)).y0(h).y1(d => ya(d.r)).curve(d3.curveMonotoneX)(tot)).attr("fill", INK).attr("opacity", 0.85);
-    const last = tot[tot.length - 1], tl = g.append("text").attr("x", x(last.m) - 10).attr("y", h - 30).attr("text-anchor", "end");
-    tl.append("tspan").attr("class", "pk-big").style("fill", R(0.75)).text(fmtH(last.v)); tl.append("tspan").attr("class", "pk-cap").attr("x", x(last.m) - 10).attr("dy", "1.35em").style("fill", R(0.7)).text("H100e above the threshold");
     // the year ticks and the revocation
     d3.timeMonth.range(x.domain()[0], NOW, 3).forEach(d => g.append("line").attr("x1", x(d)).attr("x2", x(d)).attr("y1", h).attr("y2", h + (d.getMonth() ? 4 : 8)).attr("stroke", G2));
     [2025, 2026].forEach(y => g.append("text").attr("class", "ax").attr("x", x(new Date(y, 0, 1))).attr("y", h + 22).attr("text-anchor", "middle").text(y));
     g.append("line").attr("x1", 0).attr("x2", w).attr("y1", h + 0.5).attr("y2", h + 0.5).attr("stroke", G2);
     const xr = x(EO[1]); g.append("line").attr("x1", xr).attr("x2", xr).attr("y1", 60).attr("y2", h).attr("stroke", INK).attr("stroke-width", 1).attr("stroke-dasharray", "3 3");
-    g.append("text").attr("class", "lab-xs").attr("transform", `translate(${xr + 12},${h - 8}) rotate(-90)`).style("fill", "#6b645c").text("Duty revoked, Jan 2025");
-    this.counter = g.append("text").attr("class", "c-big").attr("x", narrow ? 4 : 10).attr("y", narrow ? 20 : 28).style("font-size", narrow ? "26px" : "34px");
-    this.counterS = g.append("text").attr("class", "lab-xs").attr("x", narrow ? 4 : 10).attr("y", narrow ? 38 : 50);
+    g.append("text").attr("class", "ax").attr("x", xr).attr("y", 50).attr("text-anchor", "middle").text("Revoked");
+    this.counter = g.append("text").attr("class", "ax").attr("y", 50).style("fill", INK);
     this.glow = g.append("g").style("pointer-events", "none").selectAll("circle").data(this.fs).join("circle").attr("fill", "url(#f2g)").style("mix-blend-mode", "multiply");
     this.dots = g.append("g").selectAll("circle").data(this.fs).join("circle").style("cursor", "pointer").attr("stroke-width", 1.4)
       .on("mousemove", (ev, d) => { this.focus(d.op); showTip(ev, `<b>${d.f.name}</b><div class="t-muted">${d.op} · ${d.f.country}</div>${trow("Crossed the threshold", d3.timeFormat("%-d %b %Y")(d.dt))}${trow("Computing power then", fmtH(d.h0) + " H100e")}${trow("Computing power today", fmtH(d.h1) + " H100e")}${trow("Reported to a government", d.rep ? "yes, until January 2025" : "no")}`); })
       .on("mouseleave", () => { this.focus(null); hideTip(); });
     this.labs = g.append("g").style("pointer-events", "none");
-    const rule = g.append("line").attr("y1", -18).attr("y2", h).attr("stroke", INK).attr("stroke-dasharray", "2 3").attr("opacity", 0).style("pointer-events", "none");
+    const rule = g.append("line").attr("y1", 58).attr("y2", h).attr("stroke", INK).attr("stroke-dasharray", "2 3").attr("opacity", 0).style("pointer-events", "none");
     g.insert("rect", ":first-child").attr("x", 0).attr("y", -20).attr("width", w).attr("height", h + 20).attr("fill", "transparent")
-      .on("mousemove", ev => { const t = x.invert(d3.pointer(ev)[0]); rule.attr("x1", x(t)).attr("x2", x(t)).attr("opacity", 0.6); this.count(t); })
+      .on("mousemove", ev => { const t = x.invert(d3.pointer(ev)[0]); rule.attr("x1", x(t)).attr("x2", x(t)).attr("opacity", 0.6); this.count(t, x(t)); })
       .on("mouseleave", () => { rule.attr("opacity", 0); this.count(NOW); });
     this.layout(false); this.count(NOW);
   },
@@ -333,9 +330,9 @@ const F2 = {
       const t = this.labs.append("text").attr("x", n.x).attr("y", n.y - 3).attr("text-anchor", "middle"); t.append("tspan").attr("class", "bub-n").text(nm); t.append("tspan").attr("class", "bub-v").attr("x", n.x).attr("dy", "1.25em").text(fmtH(now ? d.h1 : d.h0)); });
     dur ? setTimeout(show, dur) : show();
   },
-  count(t) {
+  count(t, px) {
     const k = this.fs.filter(d => d.dt <= t), rep = k.filter(d => d.rep && t < EO[1]).length;
-    this.counter.text(k.length); this.counterS.text(`${t < NOW ? "by " + mdate(t) : this.narrow ? "above the threshold" : "facilities above the threshold"}${t < EO[1] && t >= EO[0] ? ` · ${rep} reporting` : ""}`);
+    const right = px > this.w - 120; this.counter.attr("x", px == null ? 0 : px + (right ? -6 : 6)).attr("text-anchor", right ? "end" : "start").text(px == null ? "" : `${k.length} by ${mdate(t)}`);
     this.dots.attr("opacity", d => d.dt <= t && (!this.op || d.op === this.op) ? 1 : 0.15); this.glow.attr("opacity", d => d.dt <= t ? 1 : 0.1);
   },
   focus(op) { this.op = op; this.dots.attr("opacity", d => !op || d.op === op ? 1 : 0.15); this.glow.attr("opacity", d => !op || d.op === op ? 1 : 0.15); },
@@ -579,7 +576,7 @@ const F3 = {
     let mx = 0; const fr = D.runs.slice().sort((a, b) => a.dt - b.dt).map(r => { mx = Math.max(mx, r.c); return { dt: r.dt, c: mx }; }).filter(d => d.c >= 1e18); fr.push({ dt: NOW, c: mx });
     g.append("path").attr("d", d3.line().x(d => x(d.dt)).y(d => y(d.c)).curve(d3.curveStepAfter)(fr)).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.3);
     // the selected rule: its window along the top, its threshold drawn solid within the window
-    this.boxes = g.append("g").style("pointer-events", "none");
+    this.boxes = g.insert("g", "image").style("pointer-events", "none");
     g.append("g").style("pointer-events", "none").selectAll("circle").data(large).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 11 : 16).attr("fill", "url(#f3g)").style("mix-blend-mode", "multiply");
     this.big = g.append("g").selectAll("circle").data(large).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 4.5 : 6).attr("stroke-width", 1.6);
     const ring = g.append("circle").attr("r", 10).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.4).attr("opacity", 0).style("pointer-events", "none"), tag = g.append("text").attr("class", "map-lab").style("font-size", "12px").style("pointer-events", "none");
@@ -601,11 +598,10 @@ const F3 = {
     ms.forEach((m, i) => { const t = th(m), prev = i ? th(ms[i - 1]) : undefined; if (t !== prev) { if (prev !== undefined) pts.push([x(m), y(prev)]); pts.push([x(m), t !== undefined ? y(t) : 0]); } });
     if (th(ms[ms.length - 1]) !== undefined) pts.push([w, y(th(ms[ms.length - 1]))]);
     const xs = pts.map(p => p[0]), d = pts.length ? `M${xs[0]},0` + pts.map(p => `L${p[0]},${p[1]}`).join("") + `L${xs[xs.length - 1]},0Z` : "";
-    this.boxes.selectAll("path").data([0]).join("path").attr("d", d).attr("fill", INK).attr("fill-opacity", 0.05).attr("stroke", INK).attr("stroke-width", 1.3).attr("stroke-linejoin", "round");
-    const note = { china: " · services offered in China" }[R0.k] || "", lbl = R0.k === "any" ? "Reach of any binding rule" : `${R0.label} · above ${pow10(Math.round(Math.log10(R0.t)))} operations${note}`;
-    const lt = this.boxes.selectAll("text").data([0]).join("text").attr("class", "lab-xs b").attr("y", -10).text(lbl), lw = lt.node().getComputedTextLength(), lx = Math.max(0, Math.min(xs[0] || 0, w - lw));
+    this.boxes.selectAll("path").data([0]).join("path").attr("d", d).attr("fill", "#ece4da").attr("stroke", INK).attr("stroke-width", 1).attr("stroke-dasharray", "4 3").attr("stroke-opacity", 0.75);
+    const note = { china: ", for services offered in China" }[R0.k] || "", lbl = R0.k === "any" ? "Where a binding rule applies" : `Where ${R0.label} applies${note}`;
+    const lt = this.boxes.selectAll("text").data([0]).join("text").attr("class", "ax").attr("y", -10).text(lbl), lw = lt.node().getComputedTextLength(), lx = Math.max(0, Math.min(xs[0] || 0, w - lw));
     lt.attr("x", lx);
-    this.boxes.selectAll("line").data([0]).join("line").attr("x1", xs[0] || 0).attr("x2", xs[0] || 0).attr("y1", -6).attr("y2", 0).attr("stroke", INK).attr("stroke-width", 1.3);
     if (dur) this.boxes.attr("opacity", 0).transition().duration(dur).attr("opacity", 1);
     const L = D.runs.filter(r => r.c >= 1e25), k = L.filter(hit).length;
     d3.select("#f3-stat").html(`<b>${k}</b> of the ${L.length} runs above 10²⁵ operations were reached by ${R0.k === "any" ? "a binding rule" : R0.label} when released`);
@@ -703,8 +699,8 @@ const F5A = {
     [0, 4, 8, 12, 16].forEach(v => { g.append("line").attr("class", "grid").attr("x1", x(v)).attr("x2", x(v)).attr("y1", -6).attr("y2", hh); g.append("text").attr("class", "ax").attr("x", x(v)).attr("y", hh + 18).attr("text-anchor", "middle").text(v); });
     g.append("text").attr("class", "ax").attr("x", narrow ? -lw : 0).attr("y", hh + 34).text(narrow ? "Months until an open model matched" : "Months until an open-weight model matched the record");
     const med = d3.median(this.recs.filter(d => d.o && d.c.dt >= new Date(2024, 0, 1)), d => d.lag);
-    g.append("line").attr("x1", x(med)).attr("x2", x(med)).attr("y1", -12).attr("y2", hh).attr("stroke", INK).attr("stroke-dasharray", "4 3");
-    g.append("text").attr("class", "ann-s b").attr("x", narrow ? x(med) - 5 : x(med) + 5).attr("y", -14).attr("text-anchor", narrow ? "end" : "start").text(`${narrow ? "Median" : "Median since 2024"}: ${med.toFixed(1)} months`);
+    g.append("line").attr("x1", x(med)).attr("x2", x(med)).attr("y1", -4).attr("y2", hh).attr("stroke", INK).attr("stroke-dasharray", "4 3");
+    { const t = `Median ${med.toFixed(1)} mo`, pw = t.length * 6.6 + 18, q = g.append("g").attr("transform", `translate(${x(med)},-14)`); q.append("rect").attr("x", -pw / 2).attr("y", -10).attr("width", pw).attr("height", 20).attr("rx", 10).attr("fill", INK); q.append("text").attr("class", "pill-t").attr("text-anchor", "middle").attr("dy", "0.34em").text(t); }
     this.rows = g.selectAll("g.rw").data(this.recs).join("g").attr("class", "rw").style("cursor", "pointer");
     this.rows.append("rect").attr("x", -lw).attr("width", W).attr("y", 0).attr("height", rh).attr("fill", "transparent");
     this.rows.append("text").attr("class", "lab-xs").attr("x", -10).attr("y", rh / 2).attr("dy", "0.32em").attr("text-anchor", "end").html(d => `<tspan class="b">${d.c.name.replace(/ \((\w+ \d{4})\)/, "")}</tspan>${narrow ? "" : ` <tspan fill="#8a8279">${d3.timeFormat("%b %Y")(d.c.dt)}</tspan>`}`);
@@ -843,14 +839,14 @@ const F7 = {
 /* ---------------- idle loops: a figure animates back and forth while it is on screen and nobody is using it ---------------- */
 function idleLoop(sel, tick, every = 30) {
   const el = document.querySelector(sel); if (!el || reduceMotion) return; const fig = el.closest("figure") || el;
-  let timer = null, seen = false, busy = false, wake = null, t0 = 0, last = -1e9;
+  let timer = null, seen = false, busy = false, wake = null, t0 = 0, last = -1e9, px = null, py = null;
   const run = () => { if (timer || !seen || busy) return; const start = performance.now() - t0; last = -1e9; timer = d3.timer(() => { const e = performance.now() - start; t0 = e; if (e - last < every) return; last = e; tick(e); }); };
   const halt = () => { if (timer) timer.stop(); timer = null; };
-  const engage = () => { busy = true; halt(); clearTimeout(wake); };
-  const release = ms => { clearTimeout(wake); wake = setTimeout(() => { busy = false; run(); }, ms); };
-  ["mouseenter", "pointerdown", "touchstart", "focusin", "wheel"].forEach(ev => fig.addEventListener(ev, engage, { passive: true }));
-  fig.addEventListener("mouseleave", () => release(5000)); fig.addEventListener("touchend", () => release(9000), { passive: true });
-  new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; seen ? run() : halt(); }), { threshold: 0.3 }).observe(fig);
+  const engage = () => { busy = true; halt(); clearTimeout(wake); wake = setTimeout(() => { busy = false; run(); }, 4000); };
+  fig.addEventListener("pointermove", ev => { if (px !== null && Math.hypot(ev.clientX - px, ev.clientY - py) > 2) engage(); px = ev.clientX; py = ev.clientY; }, { passive: true });
+  fig.addEventListener("pointerleave", () => { px = py = null; });
+  ["pointerdown", "touchstart", "keydown"].forEach(ev => fig.addEventListener(ev, engage, { passive: true }));
+  new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; seen ? run() : halt(); }), { threshold: 0.15 }).observe(fig);
 }
 const pingpong = (t, n) => { const k = t % (2 * n); return k <= n ? k : 2 * n - k; };
 function loops() {
