@@ -247,3 +247,11 @@ main figure figcaption b { font-style: normal; font-weight: 500; color: #3c4043;
 main figure figcaption sup, main figure figcaption sub { font-size: .72em; line-height: 0; position: relative; vertical-align: baseline; }
 main figure figcaption sup { top: -.45em; } main figure figcaption sub { top: .25em; }
 @media (max-width: 700px) { main figure figcaption { font-size: 13px !important; line-height: 20px !important; } }
+
+/* v15: authors as a row of photos and one line of names, as on the video title page */
+.hero .who { display: flex; align-items: center; gap: 16px; margin: 0; }
+.hero .who .faces { display: flex; flex: none; }
+.hero .who .faces img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.12); margin-left: -13px; }
+.hero .who .faces img:first-child { margin-left: 0; }
+.hero .who span { font-size: 17.5px; line-height: 26px; color: #3c4043; }
+@media (max-width: 700px) { .hero .who { gap: 12px; } .hero .who .faces img { width: 36px; height: 36px; margin-left: -11px; } .hero .who span { font-size: 15px; line-height: 22px; } }
