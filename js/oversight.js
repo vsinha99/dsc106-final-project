@@ -263,7 +263,7 @@ const SAT = {
     d3.select("#sat-name").text(s.place);
     const handle = wrap.append("div").attr("class", "sat-handle").html('<i></i><b><svg viewBox="0 0 24 24"><path d="M9 6l-5 6 5 6M15 6l5 6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>');
     const set = fr => { this.frac = Math.max(0, Math.min(1, fr)); const X = this.frac * W; after.style("clip-path", `inset(0 0 0 ${X}px)`); handle.style("left", X + "px"); lb.attr("opacity", X > 140 ? 1 : 0); la.attr("opacity", X < W - 140 ? 1 : 0); };
-    wrap.call(d3.drag().on("start drag", ev => set(ev.x / W))); wrap.on("click", ev => set(d3.pointer(ev)[0] / W));
+    wrap.call(d3.drag().on("start drag", ev => set(ev.x / W))); wrap.on("click", ev => set(d3.pointer(ev)[0] / W)); this.setFrac = set;
     set(this.frac);
   },
 };
@@ -296,14 +296,14 @@ const F2 = {
     g.append("path").attr("d", d3.area().x(d => x(d.m)).y0(h).y1(d => ya(d.v)).curve(d3.curveMonotoneX)(tot)).attr("fill", "url(#f2a)");
     g.append("path").attr("d", d3.line().x(d => x(d.m)).y(d => ya(d.v)).curve(d3.curveMonotoneX)(tot)).attr("fill", "none").attr("stroke", R(0.55)).attr("stroke-width", 1.2).attr("stroke-opacity", 0.6);
     g.append("path").attr("d", d3.area().x(d => x(d.m)).y0(h).y1(d => ya(d.r)).curve(d3.curveMonotoneX)(tot)).attr("fill", INK).attr("opacity", 0.85);
-    const last = tot[tot.length - 1]; g.append("text").attr("class", "lab-xs b").attr("x", x(last.m)).attr("y", ya(last.v) - 8).attr("text-anchor", "end").text(`${fmtH(last.v)} H100e above the threshold`);
+    const last = tot[tot.length - 1], tl = g.append("text").attr("x", x(last.m) - 10).attr("y", h - 30).attr("text-anchor", "end");
+    tl.append("tspan").attr("class", "pk-big").style("fill", R(0.75)).text(fmtH(last.v)); tl.append("tspan").attr("class", "pk-cap").attr("x", x(last.m) - 10).attr("dy", "1.35em").style("fill", R(0.7)).text("H100e above the threshold");
     // the year ticks and the revocation
     d3.timeMonth.range(x.domain()[0], NOW, 3).forEach(d => g.append("line").attr("x1", x(d)).attr("x2", x(d)).attr("y1", h).attr("y2", h + (d.getMonth() ? 4 : 8)).attr("stroke", G2));
     [2025, 2026].forEach(y => g.append("text").attr("class", "ax").attr("x", x(new Date(y, 0, 1))).attr("y", h + 22).attr("text-anchor", "middle").text(y));
     g.append("line").attr("x1", 0).attr("x2", w).attr("y1", h + 0.5).attr("y2", h + 0.5).attr("stroke", G2);
-    const xr = x(EO[1]); g.append("line").attr("x1", xr).attr("x2", xr).attr("y1", -18).attr("y2", h).attr("stroke", INK).attr("stroke-width", 1.2);
-    if (!narrow) g.append("text").attr("class", "lab-xs b").attr("x", xr - 6).attr("y", -10).attr("text-anchor", "end").text("Reporting required");
-    g.append("text").attr("class", "lab-xs map-lab").style("font-weight", 400).attr("x", xr + 6).attr("y", narrow ? h - 12 : -10).text(narrow ? "Revoked Jan 2025" : "Revoked 20 Jan 2025");
+    const xr = x(EO[1]); g.append("line").attr("x1", xr).attr("x2", xr).attr("y1", 60).attr("y2", h).attr("stroke", INK).attr("stroke-width", 1).attr("stroke-dasharray", "3 3");
+    g.append("text").attr("class", "lab-xs").attr("transform", `translate(${xr + 12},${h - 8}) rotate(-90)`).style("fill", "#6b645c").text("Duty revoked, Jan 2025");
     this.counter = g.append("text").attr("class", "c-big").attr("x", narrow ? 4 : 10).attr("y", narrow ? 20 : 28).style("font-size", narrow ? "26px" : "34px");
     this.counterS = g.append("text").attr("class", "lab-xs").attr("x", narrow ? 4 : 10).attr("y", narrow ? 38 : 50);
     this.glow = g.append("g").style("pointer-events", "none").selectAll("circle").data(this.fs).join("circle").attr("fill", "url(#f2g)").style("mix-blend-mode", "multiply");
@@ -485,6 +485,7 @@ const CLU = {
       { key: "cool", at: P(39, 2, 1.7), to: [44, -44], head: "Cooling.", body: "Chilled air rises through perforated tiles; contained hot aisles and liquid loops carry the heat to chillers outside." },
       { key: "power", at: P(38.9, 18.3, 1.7), to: [52, 36], head: "Power.", body: "Busways feed each row from an on-site substation, with diesel generators and a fuel tank for outages. 50,000 H100s draw on the order of 60 MW." },
       { key: "server", at: [cx + 76, cy - 76], head: "One server.", body: "Eight H100s under cold plates, joined by four NVSwitch chips, with two host processors and their memory." }], focus);
+    this.set = set; this.keys = ["racks", "net", "cool", "power", "server"]; this.cur = null;
     Object.entries(parts).filter(([k]) => !k.startsWith("shell")).forEach(([k, el]) => el.style("cursor", "pointer").on("mouseenter", () => set(k.split("_")[0])).on("mouseleave", () => set(null)));
   },
 };
@@ -531,6 +532,7 @@ const CHIP = {
       { key: "die", at: up(P(11.6, 5, 0.25), "die"), to: [70, 26], head: "Silicon interposer.", body: "Wires the processor to its memory in TSMC's CoWoS packaging, the step that has limited supply." },
       { key: "sub", at: up(P(13, 5, 0.55), "sub"), to: [62, 0], head: "Package substrate.", body: "Fans thousands of connections out to the board." },
       { key: "board", at: up(P(17, 5, 0.45), "board"), to: [56, 0], head: "Module board.", body: "Power stages, capacitors and the connectors that join eight modules in one server." }], focus);
+    this.set = set; this.keys = ["lid", "die", "sub", "board"]; this.cur = null;
     layers.forEach(l => l.g.style("cursor", "pointer").on("mouseenter", () => set(l.key)).on("mouseleave", () => set(null)));
   },
 };
@@ -555,7 +557,7 @@ const F3 = {
     legend("#f3-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => R(0.04 + 0.6 * t)).join(",")})`, label: "Density of training runs" }, { type: "ring", color: R(0.85), label: "Run above 10²⁵ operations" }, { type: "dot", color: INK, label: "Reached by the selected rule" }, { type: "line", color: INK, label: "Largest run to date" }]);
   },
   draw(W) {
-    const narrow = W < 640, m = { l: 40, r: 10, t: 28, b: 30 }, H = narrow ? 440 : 540, svg = sized("f3", W, H), w = W - m.l - m.r, h = H - m.t - m.b;
+    const narrow = W < 640, m = { l: 40, r: 10, t: 40, b: 30 }, H = narrow ? 450 : 552, svg = sized("f3", W, H), w = W - m.l - m.r, h = H - m.t - m.b;
     const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`), x = d3.scaleTime().domain([new Date(2018, 0, 1), new Date(2027, 0, 1)]).range([0, w]), y = d3.scaleLog().domain([1e18, 3e27]).range([h, 0]).clamp(true);
     Object.assign(this, { g, x, y, w, h, narrow });
     const pts = D.runs.filter(r => r.c >= 1e18), large = pts.filter(r => r.c >= 1e25);
@@ -600,7 +602,10 @@ const F3 = {
     if (th(ms[ms.length - 1]) !== undefined) pts.push([w, y(th(ms[ms.length - 1]))]);
     const xs = pts.map(p => p[0]), d = pts.length ? `M${xs[0]},0` + pts.map(p => `L${p[0]},${p[1]}`).join("") + `L${xs[xs.length - 1]},0Z` : "";
     this.boxes.selectAll("path").data([0]).join("path").attr("d", d).attr("fill", INK).attr("fill-opacity", 0.05).attr("stroke", INK).attr("stroke-width", 1.3).attr("stroke-linejoin", "round");
-    this.boxes.selectAll("text").data([0]).join("text").attr("class", "lab-xs b").attr("x", (xs[0] || 0) + 8).attr("y", 16).text(R0.k === "any" ? "Reach of any binding rule" : `${R0.label} · above ${pow10(Math.round(Math.log10(R0.t)))} operations`);
+    const note = { china: " · services offered in China" }[R0.k] || "", lbl = R0.k === "any" ? "Reach of any binding rule" : `${R0.label} · above ${pow10(Math.round(Math.log10(R0.t)))} operations${note}`;
+    const lt = this.boxes.selectAll("text").data([0]).join("text").attr("class", "lab-xs b").attr("y", -10).text(lbl), lw = lt.node().getComputedTextLength(), lx = Math.max(0, Math.min(xs[0] || 0, w - lw));
+    lt.attr("x", lx);
+    this.boxes.selectAll("line").data([0]).join("line").attr("x1", xs[0] || 0).attr("x2", xs[0] || 0).attr("y1", -6).attr("y2", 0).attr("stroke", INK).attr("stroke-width", 1.3);
     if (dur) this.boxes.attr("opacity", 0).transition().duration(dur).attr("opacity", 1);
     const L = D.runs.filter(r => r.c >= 1e25), k = L.filter(hit).length;
     d3.select("#f3-stat").html(`<b>${k}</b> of the ${L.length} runs above 10²⁵ operations were reached by ${R0.k === "any" ? "a binding rule" : R0.label} when released`);
@@ -835,6 +840,27 @@ const F7 = {
   },
 };
 
+/* ---------------- idle loops: a figure animates back and forth while it is on screen and nobody is using it ---------------- */
+function idleLoop(sel, tick, every = 30) {
+  const el = document.querySelector(sel); if (!el || reduceMotion) return; const fig = el.closest("figure") || el;
+  let timer = null, seen = false, busy = false, wake = null, t0 = 0, last = -1e9;
+  const run = () => { if (timer || !seen || busy) return; const start = performance.now() - t0; last = -1e9; timer = d3.timer(() => { const e = performance.now() - start; t0 = e; if (e - last < every) return; last = e; tick(e); }); };
+  const halt = () => { if (timer) timer.stop(); timer = null; };
+  const engage = () => { busy = true; halt(); clearTimeout(wake); };
+  const release = ms => { clearTimeout(wake); wake = setTimeout(() => { busy = false; run(); }, ms); };
+  ["mouseenter", "pointerdown", "touchstart", "focusin", "wheel"].forEach(ev => fig.addEventListener(ev, engage, { passive: true }));
+  fig.addEventListener("mouseleave", () => release(5000)); fig.addEventListener("touchend", () => release(9000), { passive: true });
+  new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; seen ? run() : halt(); }), { threshold: 0.3 }).observe(fig);
+}
+const pingpong = (t, n) => { const k = t % (2 * n); return k <= n ? k : 2 * n - k; };
+function loops() {
+  idleLoop("#f1-wrap", e => { if (!F1.timer && F1.mon) F1.set(pingpong(e / 260 + F1.mon.length - 1, F1.mon.length - 1)); });
+  idleLoop("#sat-wrap", e => SAT.setFrac && SAT.setFrac(0.5 - 0.38 * Math.cos(e / 2200 + Math.PI / 2)));
+  const cycle = (o, per) => e => { if (!o.set || !o.keys) return; const k = Math.floor(pingpong(e / per, o.keys.length - 1) + 0.5); if (k !== o.cur) { o.cur = k; o.set(o.keys[k]); } };
+  idleLoop("#cluster-wrap", cycle(CLU, 1700), 100); idleLoop("#chip-wrap", cycle(CHIP, 1700), 100);
+  idleLoop("#f4-wrap", e => { if (F4.move) F4.move(10 ** (24.7 + 2.3 * (0.5 - 0.5 * Math.cos(e / 2600 + 1.7)))); }, 60);
+}
+
 /* ---------------- appendix table, contents, share, init ---------------- */
 function lawTable() { d3.select("#law-table tbody").selectAll("tr").data(D.laws).join("tr").html(l => `<td>${l.name}</td><td>${l.start}${l.end ? " to " + l.end : " onwards"}${l.id === "usvol" ? " (voluntary)" : ""}</td><td>${l.rule}. <a href="${l.src}">Source</a></td>`); }
 function toc() {
@@ -845,5 +871,5 @@ function toc() {
 }
 Promise.all([d3.json("data/oversight.json"), d3.json("vendor/countries-50m.json"), d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").catch(() => null)]).then(([data, w50, states]) => {
   Object.assign(D, data); D.w50 = w50; D.states = states; derive();
-  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), lawTable, toc].forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), lawTable, toc, loops].forEach(f => { try { f(); } catch (e) { console.error(e); } });
 });
