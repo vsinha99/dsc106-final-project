@@ -221,3 +221,9 @@ main section > h2, main section > h3 { padding-top: 0 !important; border-top: 0 
 main section > h2 + h3 { margin-top: 16px !important; }
 html body main section[id] > * + h2[class] { margin-top: 56px !important; }
 @media (max-width: 700px) { html body main section[id] > * + h2[class] { margin-top: 44px !important; } }
+
+/* v10 */
+svg text.pk-big { font-size: 22px; font-weight: 400; fill: #121317; font-variant-numeric: tabular-nums; }
+svg tspan.pk-cap { font-size: 12.5px; fill: #5f6368; }
+.sat { border-radius: 4px; }
+#sat-foot svg { display: block; overflow: visible; }

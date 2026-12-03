@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap">
 <link rel="stylesheet" href="css/p3.css?v=16">
-<link rel="stylesheet" href="css/oversight.css?v=73">
+<link rel="stylesheet" href="css/oversight.css?v=75">
 </head>
 <body>
 <div class="topbar"><span class="brand"><b>DSC 106</b> Final Project</span></div>
@@ -62,8 +62,9 @@
   <p>From the ground, the build-out is a series of construction sites on former farmland and industrial parks. Archived satellite imagery shows how fast they rise. The Stargate campus at Abilene, Texas, which OpenAI uses and Oracle operates, was open scrubland in early 2023; by late 2026 it held about a million H100-equivalents, more than all the AI compute in the world at the end of 2023. Drag the divider to compare.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 4</p>
-    <div class="ex-controls"><div class="ex-ctl"><span class="ctl-lab">Site</span><div class="seg" id="sat-site" role="group" aria-label="Site"></div></div></div>
+    <div class="fig-toolbar"><span class="rp-date" id="sat-name"></span><div class="seg" id="sat-site" role="group" aria-label="Site"></div></div>
     <div class="sat" id="sat-wrap" role="img" aria-label="Satellite imagery of a data centre site before construction and today, with a draggable divider"></div>
+    <div class="chart" id="sat-foot"></div>
     <figcaption><b>Figure 4.</b> The same ground before construction (left) and in November 2026 (right). Drag the divider. Computing power from Epoch's Frontier Data Centers hub. Imagery: Esri World Imagery Wayback; sources Maxar, Earthstar Geographics.</figcaption>
   </figure>
 </section>
@@ -98,7 +99,7 @@
     <p class="fig-stat" id="f3-stat"></p>
     <div class="fig-stage chart" id="f3-wrap"><svg id="f3" role="img" aria-label="Scatter of 1,232 training runs by release date and training compute, with legal thresholds"></svg></div>
     <div class="legend" id="f3-legend"></div>
-    <figcaption><b>Figure 7.</b> Every model in Epoch's database with a release date and a training-compute estimate, January 2018 to November 2026, on a log scale, over a smoothed surface of where runs cluster. The 28 runs above 10<sup>25</sup> operations glow, and fill black when the selected rule applied at release; The black line traces the largest run to date.</figcaption>
+    <figcaption><b>Figure 7.</b> Every model in Epoch's database with a release date and a training-compute estimate, January 2018 to November 2026, on a log scale, over a smoothed surface of where runs cluster. The 28 runs above 10<sup>25</sup> operations glow, and fill black when the selected rule applied at release; The outlined region is where the selected rule applies: from the day it took effect, above its threshold. The black line traces the largest run to date.</figcaption>
   </figure>
 </section>
 
@@ -154,7 +155,6 @@
   <figure class="fig fig-full">
     <p class="fig-k">Figure 13</p>
     <div class="fig-stage chart" id="f6-wrap"><svg id="f6" role="img" aria-label="Endpoints serving Chinese open-weight models on OpenRouter, by hosting company and its headquarters"></svg></div>
-    <div class="legend" id="f6-legend"></div>
     <figcaption><b>Figure 13.</b> Every company serving a Chinese-developed open-weight model on OpenRouter on 29 November 2026, one circle each, sized by the number of endpoints it runs and grouped by where it is headquartered (OpenRouter's public provider records). Hover a circle for the company.</figcaption>
   </figure>
 </section>
@@ -265,6 +265,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="vendor/d3.v7.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/oversight.js?v=72"></script>
+<script src="js/oversight.js?v=75"></script>
 </body>
 </html>

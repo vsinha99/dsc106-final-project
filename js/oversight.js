@@ -110,7 +110,6 @@ function timeline(W) {
     g.append("rect").attr("x", x0).attr("width", Math.max(2, x1 - x0)).attr("y", yy + 8).attr("height", rh - 16).attr("rx", 2).attr("fill", kind === "v" ? pat : BLUE).attr("stroke", kind === "v" ? SOFT : "none")
       .on("mousemove", ev => showTip(ev, `<b>${name}</b>${trow("In force", mdate(s) + (e ? " to " + mdate(e) : " onwards"))}<div class="t-muted">${what}${kind === "v" ? ". Voluntary." : "."}</div>`)).on("mouseleave", hideTip);
   });
-  g.append("text").attr("class", "ann").attr("x", x(EO[1]) + 6).attr("y", rh / 2).attr("dy", "0.32em").text("Revoked 20 Jan 2025");
   g.append("line").attr("x1", x(NOW)).attr("x2", x(NOW)).attr("y1", -6).attr("y2", RULES.length * rh).attr("stroke", INK).attr("stroke-dasharray", "2 3");
   g.append("text").attr("class", "ax").attr("x", x(NOW)).attr("y", -10).attr("text-anchor", "middle").style("fill", INK).text("Today");
 }
@@ -253,11 +252,15 @@ const SAT = {
       return L; };
     layer(s.before[0], "before"); const after = layer(s.after[0], "after");
     const mpp = 156543.03 * Math.cos(lr) / n, bar = 500 / mpp, ov = wrap.append("svg").attr("class", "sat-ov").attr("width", W).attr("height", H);
-    ov.append("rect").attr("x", 16).attr("y", H - 30).attr("width", bar).attr("height", 5).attr("fill", "#fff");
-    ov.append("text").attr("class", "sat-t").attr("x", 16).attr("y", H - 38).text("500 m");
-    const lb = ov.append("text").attr("class", "sat-k").attr("x", 16).attr("y", 30).text(s.before[1]), la = ov.append("text").attr("class", "sat-k").attr("x", W - 16).attr("y", 30).attr("text-anchor", "end").text(s.after[1]);
+    const lb = { attr: () => lb }, la = lb;
+    const foot = d3.select("#sat-foot").html(""), fs = foot.append("svg").attr("width", W).attr("height", 30).attr("viewBox", `0 0 ${W} 30`);
+    fs.append("text").attr("class", "ax").attr("x", 0).attr("y", 14).text(`\u2190 ${s.before[1]}`);
+    fs.append("text").attr("class", "ax").attr("x", W).attr("y", 14).attr("text-anchor", "end").text(`${s.after[1]} \u2192`);
+    fs.append("rect").attr("x", W / 2 - bar / 2).attr("y", 8).attr("width", bar).attr("height", 3).attr("fill", INK);
+    [W / 2 - bar / 2, W / 2 + bar / 2].forEach(x => fs.append("rect").attr("x", x - 0.75).attr("y", 5).attr("width", 1.5).attr("height", 9).attr("fill", INK));
+    fs.append("text").attr("class", "ax").attr("x", W / 2).attr("y", 27).attr("text-anchor", "middle").text("500 m");
     const f = D.facilities.find(q => q.name === s.name), [h] = f ? capAt(f, new Date(2026, 10, 1)) : [0];
-    d3.select("#sat-stat").html(`<b>${s.name}</b> · ${s.place} · operated by ${f ? ownName(f) : ""} · <b>${fmtH(h)}</b> H100-equivalents today`);
+    d3.select("#sat-name").text(s.place);
     const handle = wrap.append("div").attr("class", "sat-handle").html('<i></i><b><svg viewBox="0 0 24 24"><path d="M9 6l-5 6 5 6M15 6l5 6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></b>');
     const set = fr => { this.frac = Math.max(0, Math.min(1, fr)); const X = this.frac * W; after.style("clip-path", `inset(0 0 0 ${X}px)`); handle.style("left", X + "px"); lb.attr("opacity", X > 140 ? 1 : 0); la.attr("opacity", X < W - 140 ? 1 : 0); };
     wrap.call(d3.drag().on("start drag", ev => set(ev.x / W))); wrap.on("click", ev => set(d3.pointer(ev)[0] / W));
@@ -432,9 +435,31 @@ const CLU = {
       for (let c = 0; c < NC; c++) { const p = P(X0 + c * RX + 0.92, y, 6.6), q2 = P(X0 + c * RX + 0.92, y, 4.8); net.append("path").attr("d", `M${p[0]},${p[1]}C${p[0] + 3},${(p[1] + q2[1]) / 2} ${q2[0] - 3},${(p[1] + q2[1]) / 2} ${q2[0]},${q2[1]}`).attr("stroke", INK).attr("stroke-width", 0.8).attr("fill", "none"); }
       line(net, [X0 + NC * RX + 0.4, y, 6.6], [X0 + NC * RX + 1.8, y, 6.6], INK, 2.4); }
     line(net, [X0 + NC * RX + 1.8, Y0 + 0.75, 6.6], [X0 + NC * RX + 1.8, Y0 + (NR - 1) * RY + 0.75, 6.6], INK, 4);
-    // two people in the aisles, for scale
-    const front = g.append("g"), person = (x, y) => { const pp = P(x, y, 0); front.append("path").attr("d", `M${pp[0]},${pp[1]}l-3,0l1.4,-11l-2,-0.4l1,-8.5a2.6,2.6 0 1 1 5.2,0l1,8.5l-2,0.4l1.4,11z`).attr("fill", WG.w7); };
-    person(9, 23.6); person(22, Y0 + 3 * RY + 2.6);
+    // diesel generators and a fuel tank beyond the chillers, drawn in front of them
+    const gen = part("power_gen");
+    for (let i = 0; i < 3; i++) { const y = 2 + i * 2.9; shadow(gen, 41.3, y, 1.9, 2.3, 0.14); box(gen, 41.3, y, 0, 1.9, 2.3, 1.5, [WG.w2, WG.w4, WG.w5]);
+      for (let k = 0; k < 4; k++) line(gen, [41.3 + 1.9, y + 0.35 + k * 0.5, 0.35], [41.3 + 1.9, y + 0.35 + k * 0.5, 1.15], WG.w6, 0.8);
+      const a = P(41.8, y + 0.6, 1.5), b = P(41.8, y + 0.6, 2.6); gen.append("line").attr("x1", a[0]).attr("y1", a[1]).attr("x2", b[0]).attr("y2", b[1]).attr("stroke", WG.w7).attr("stroke-width", 2.6).attr("stroke-linecap", "round"); }
+    { const c = P(42.2, 11.6, 0), r = 1.1 * 12.5; gen.append("ellipse").attr("cx", c[0]).attr("cy", c[1] - 9).attr("rx", r).attr("ry", r * 0.5).attr("fill", WG.w4); gen.append("rect").attr("x", c[0] - r).attr("y", c[1] - 22).attr("width", 2 * r).attr("height", 13).attr("fill", WG.w3); gen.append("ellipse").attr("cx", c[0]).attr("cy", c[1] - 22).attr("rx", r).attr("ry", r * 0.5).attr("fill", WG.w1).attr("stroke", WG.w4).attr("stroke-width", 0.6); }
+    // light strips over every aisle
+    const lights = part("shell_l");
+    for (let r = 0; r <= NR; r++) { const y = r < NR ? Y0 + r * RY - 1.35 : Y0 + NR * RY - 1.2; line(lights, [X0 - 0.3, y, 7.7], [X0 + NC * RX, y, 7.7], "#fff", 2.4); line(lights, [X0 - 0.3, y, 7.62], [X0 + NC * RX, y, 7.62], WG.w4, 0.5); }
+    // the slab cut open along the front edge: coolant pipes and cable conduits beneath the floor
+    for (let x = 1.2; x < 34.5; x += 1.15) { const c = P(x, 25, -0.42), cool = Math.round(x / 1.15) % 3 === 0; lights.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", cool ? 2.3 : 1.5).attr("fill", cool ? R(0.5) : WG.w6).attr("stroke", "#fff").attr("stroke-width", 0.5); }
+    // two people in the front aisle, for scale (about 1.75 m against 2.2 m racks)
+    const front = g.append("g"), skin = "#d8bfa6", person = (x, y, flip, shirt, pose) => { const pp = P(x, y, 0), q = front.append("g").attr("transform", `translate(${pp[0]},${pp[1]}) scale(${flip ? -1 : 1},1)`);
+      q.append("ellipse").attr("cx", 2).attr("cy", 0.5).attr("rx", 9).attr("ry", 2.6).attr("fill", "#45403a").attr("opacity", 0.18);
+      q.append("path").attr("d", pose ? "M-4.2,0L-3.4,-22.5L-0.5,-22.5L-0.9,0Z" : "M-5.5,-0.4L-3.4,-22.5L-0.5,-22.5L-2.6,0Z").attr("fill", WG.w8);
+      q.append("path").attr("d", pose ? "M0.9,0L0.5,-22.5L3.4,-22.5L4.2,0Z" : "M1.6,0L0.5,-22.5L3.4,-22.5L5.4,-0.6Z").attr("fill", "#4a4540");
+      q.append("path").attr("d", "M-5.6,0.3h4.6v-1.8h-4zM0.9,0.3h4.8l-0.4,-1.8h-4.2z").attr("fill", "#2f2b27");
+      q.append("path").attr("d", "M-4.9,-21.5C-5.6,-28 -5.8,-33.5 -4.6,-37.4Q0,-39.2 4.6,-37.4C5.8,-33.5 5.6,-28 4.9,-21.5Z").attr("fill", shirt);
+      q.append("path").attr("d", pose ? "M-4.4,-36.6L-6.6,-29L-3.2,-25.6L-2.4,-27L-4.4,-29.6L-2.9,-34Z" : "M-4.4,-36.6L-6.4,-24.4L-4.9,-23.8L-3.1,-33.6Z").attr("fill", d3.color(shirt).darker(0.35));
+      q.append("path").attr("d", pose ? "M4.4,-36.6L6.6,-29L3.2,-25.6L2.4,-27L4.4,-29.6L2.9,-34Z" : "M4.4,-36.6L6.7,-25L5.2,-24.3L3.1,-33.6Z").attr("fill", d3.color(shirt).darker(0.35));
+      if (pose) q.append("rect").attr("x", -3.6).attr("y", -30.2).attr("width", 7.2).attr("height", 5).attr("rx", 0.8).attr("fill", "#2f2b27").attr("transform", "rotate(-12,0,-27.7)");
+      q.append("rect").attr("x", -1.1).attr("y", -40).attr("width", 2.2).attr("height", 3).attr("fill", skin);
+      q.append("ellipse").attr("cx", 0.3).attr("cy", -43.4).attr("rx", 3.3).attr("ry", 3.9).attr("fill", skin);
+      q.append("path").attr("d", "M-3.1,-43.6C-3.6,-48 3.8,-48.6 3.7,-43.8C3,-45.6 -1.2,-46.2 -3.1,-43.6Z").attr("fill", "#3b342e"); };
+    person(10, 23.4, false, WG.w6, true); person(24, 23.2, true, R(0.55), false);
     // detail view: one server, drawn from above
     const srv = part("server"), cx = 170, cy = 472, rr = 104, src = P(X0 + 1 * RX + 0.9, Y0 + 4 * RY + 1.5, 2.5);
     srv.append("circle").attr("cx", src[0]).attr("cy", src[1]).attr("r", 7).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.4);
@@ -453,14 +478,14 @@ const CLU = {
     [-72, -38, -4, 30].forEach(x => iv.append("rect").attr("x", x).attr("y", -14).attr("width", 13).attr("height", 22).attr("rx", 1.5).attr("fill", INK));
     [[58, -50], [58, 14]].forEach(([x, y]) => { iv.append("rect").attr("x", x).attr("y", y).attr("width", 26).attr("height", 26).attr("rx", 2).attr("fill", WG.w4); for (let k = 0; k < 4; k++) iv.append("rect").attr("x", x - 1 + k * 7.5).attr("y", y + 30).attr("width", 4).attr("height", 14).attr("fill", WG.w3); });
     srv.append("circle").attr("cx", cx).attr("cy", cy).attr("r", rr).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.5);
-    const focus = k => Object.entries(parts).forEach(([kk, el]) => el.transition().duration(reduceMotion ? 0 : 250).attr("opacity", k == null || kk === k ? 1 : kk === "shell" ? 0.6 : 0.12));
+    const focus = k => Object.entries(parts).forEach(([kk, el]) => el.transition().duration(reduceMotion ? 0 : 250).attr("opacity", k == null || kk.split("_")[0] === k ? 1 : kk.startsWith("shell") ? 0.6 : 0.12));
     const set = partsKey(svg, "#cluster-parts", [
       { key: "racks", at: P(X0 + 0.9, Y0, 4.8), to: [-34, -44], head: "Accelerator racks.", body: "Sixty racks of four eight-accelerator servers, about 2,000 chips. A cluster at the former threshold needs some 25 halls like this." },
       { key: "net", at: P(X0 + 14, Y0 + 0.75, 6.6), to: [14, -54], head: "Network fabric.", body: "Overhead trays carry fibre to every rack, so all the accelerators can train one model. The former rule counted only clusters on such a network." },
       { key: "cool", at: P(39, 2, 1.7), to: [44, -44], head: "Cooling.", body: "Chilled air rises through perforated tiles; contained hot aisles and liquid loops carry the heat to chillers outside." },
-      { key: "power", at: P(38.9, 18.3, 1.7), to: [52, 36], head: "Power.", body: "Busways feed each row from an on-site substation. 50,000 H100s draw on the order of 60 MW." },
+      { key: "power", at: P(38.9, 18.3, 1.7), to: [52, 36], head: "Power.", body: "Busways feed each row from an on-site substation, with diesel generators and a fuel tank for outages. 50,000 H100s draw on the order of 60 MW." },
       { key: "server", at: [cx + 76, cy - 76], head: "One server.", body: "Eight H100s under cold plates, joined by four NVSwitch chips, with two host processors and their memory." }], focus);
-    Object.entries(parts).filter(([k]) => k !== "shell").forEach(([k, el]) => el.style("cursor", "pointer").on("mouseenter", () => set(k)).on("mouseleave", () => set(null)));
+    Object.entries(parts).filter(([k]) => !k.startsWith("shell")).forEach(([k, el]) => el.style("cursor", "pointer").on("mouseenter", () => set(k.split("_")[0])).on("mouseleave", () => set(null)));
   },
 };
 
@@ -552,6 +577,7 @@ const F3 = {
     let mx = 0; const fr = D.runs.slice().sort((a, b) => a.dt - b.dt).map(r => { mx = Math.max(mx, r.c); return { dt: r.dt, c: mx }; }).filter(d => d.c >= 1e18); fr.push({ dt: NOW, c: mx });
     g.append("path").attr("d", d3.line().x(d => x(d.dt)).y(d => y(d.c)).curve(d3.curveStepAfter)(fr)).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.3);
     // the selected rule: its window along the top, its threshold drawn solid within the window
+    this.boxes = g.append("g").style("pointer-events", "none");
     g.append("g").style("pointer-events", "none").selectAll("circle").data(large).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 11 : 16).attr("fill", "url(#f3g)").style("mix-blend-mode", "multiply");
     this.big = g.append("g").selectAll("circle").data(large).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 4.5 : 6).attr("stroke-width", 1.6);
     const ring = g.append("circle").attr("r", 10).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.4).attr("opacity", 0).style("pointer-events", "none"), tag = g.append("text").attr("class", "map-lab").style("font-size", "12px").style("pointer-events", "none");
@@ -567,6 +593,15 @@ const F3 = {
     if (!this.g) return;
     const R0 = F3R.find(r => r.k === this.sel), { x, y, w } = this, hit = r => R0.k === "any" ? r.duties.length > 0 : r.duties.includes(R0.k), dur = anim && !reduceMotion ? 400 : 0;
     this.big.transition().duration(dur).attr("fill", r => hit(r) ? INK : "rgba(255,255,255,0.4)").attr("stroke", r => hit(r) ? "#fff" : R(0.85));
+    // the region the rule reaches: from its start (to its end) and above its threshold; for any rule, the union of them all
+    const end = new Date(2027, 0, 1), rs = R0.k === "any" ? F3R.filter(r => r.s) : [R0], ms = d3.timeMonth.range(new Date(2018, 0, 1), end).concat([end]);
+    const th = m => d3.min(rs.filter(r => r.s <= m && (!r.e || m < r.e)), r => r.t), pts = [];
+    ms.forEach((m, i) => { const t = th(m), prev = i ? th(ms[i - 1]) : undefined; if (t !== prev) { if (prev !== undefined) pts.push([x(m), y(prev)]); pts.push([x(m), t !== undefined ? y(t) : 0]); } });
+    if (th(ms[ms.length - 1]) !== undefined) pts.push([w, y(th(ms[ms.length - 1]))]);
+    const xs = pts.map(p => p[0]), d = pts.length ? `M${xs[0]},0` + pts.map(p => `L${p[0]},${p[1]}`).join("") + `L${xs[xs.length - 1]},0Z` : "";
+    this.boxes.selectAll("path").data([0]).join("path").attr("d", d).attr("fill", INK).attr("fill-opacity", 0.05).attr("stroke", INK).attr("stroke-width", 1.3).attr("stroke-linejoin", "round");
+    this.boxes.selectAll("text").data([0]).join("text").attr("class", "lab-xs b").attr("x", (xs[0] || 0) + 8).attr("y", 16).text(R0.k === "any" ? "Reach of any binding rule" : `${R0.label} · above ${pow10(Math.round(Math.log10(R0.t)))} operations`);
+    if (dur) this.boxes.attr("opacity", 0).transition().duration(dur).attr("opacity", 1);
     const L = D.runs.filter(r => r.c >= 1e25), k = L.filter(hit).length;
     d3.select("#f3-stat").html(`<b>${k}</b> of the ${L.length} runs above 10²⁵ operations were reached by ${R0.k === "any" ? "a binding rule" : R0.label} when released`);
   },
@@ -722,19 +757,27 @@ const F5 = {
    ================================================================ */
 const F6K = ["US-headquartered", "Chinese parent company", "Other country", "Headquarters not listed"], F6C = [R(0.72), R(0.45), R(0.24), G2];
 const F6 = {
-  init() { responsive("#f6-wrap", w => this.draw(w)); legend("#f6-legend", F6K.map((k, i) => ({ type: "dot", color: F6C[i], label: k }))); },
+  init() { responsive("#f6-wrap", w => this.draw(w)); },
   draw(W) {
-    const narrow = W < 640, H = narrow ? W * 1.05 : Math.round(W * 0.66), svg = sized("f6", W, H);
-    const root = d3.hierarchy({ children: F6K.map(k => ({ k, children: D.providers.filter(p => p.cat === k).map(p => ({ ...p })) })) }).sum(d => d.n || 0).sort((a, b) => b.value - a.value);
-    d3.pack().size([W, H - 24]).padding(d => d.depth === 0 ? 30 : 2.5)(root); root.descendants().forEach(d => { d.y += 24; });
-    const grp = svg.selectAll("g.grp").data(root.children).join("g").attr("class", "grp");
-    grp.append("circle").attr("cx", d => d.x).attr("cy", d => d.y).attr("r", d => d.r).attr("fill", "#f6f3ef").attr("stroke", "#e0dad3");
-        const leaf = svg.selectAll("g.lf").data(root.leaves()).join("g").attr("class", "lf").attr("transform", d => `translate(${d.x},${d.y})`);
-    leaf.append("circle").attr("r", d => d.r).attr("fill", d => F6C[F6K.indexOf(d.parent.data.k)]).attr("stroke", "#fff").attr("stroke-width", 1)
-      .on("mousemove", (ev, d) => showTip(ev, `<b>${d.data.provider}</b>${trow("Endpoints serving Chinese models", d.data.n)}${trow("Headquarters", d.data.hq || "not listed")}${d.data.dcs && d.data.dcs.length ? trow("Data centres listed", d.data.dcs.slice(0, 5).join(", ")) : ""}`)).on("mouseleave", hideTip);
-    leaf.filter(d => d.r > 19).append("text").attr("class", "pk-l").attr("text-anchor", "middle").attr("dy", "-0.15em").text(d => d.data.provider.length > d.r / 3.6 ? d.data.provider.slice(0, Math.floor(d.r / 3.6)) + "…" : d.data.provider).style("fill", d => F6K.indexOf(d.parent.data.k) === 0 ? "#fff" : INK);
-    svg.append("g").selectAll("text").data(root.children).join("text").attr("class", "pk-g halo").attr("x", d => d.x).attr("y", d => d.y - d.r - 6).attr("text-anchor", "middle").html(d => `<tspan class="b">${d.value}</tspan> ${({"US-headquartered": "US-headquartered", "Chinese parent company": "Chinese parent company", "Other country": "other countries", "Headquarters not listed": "headquarters not listed"})[d.data.k]}`);
-    leaf.filter(d => d.r > 19).append("text").attr("class", "pk-n").attr("text-anchor", "middle").attr("dy", "1.1em").text(d => d.data.n).style("fill", d => F6K.indexOf(d.parent.data.k) === 0 ? "#fff" : INK);
+    const narrow = W < 640, gap = narrow ? 14 : 34, groups = F6K.map(k => ({ k, ps: D.providers.filter(p => p.cat === k) })), unit = groups.map(gr => 2 * Math.sqrt(d3.sum(gr.ps, p => p.n)));
+    const sc = (W - 8 - gap * (groups.length - 1)) / d3.sum(unit), rMax = d3.max(unit) * sc / 2, H = Math.ceil(2 * rMax + 66), svg = sized("f6", W, H), base = 2 * rMax + 10;
+    const names = { "US-headquartered": "US-headquartered", "Chinese parent company": "Chinese parent company", "Other country": "Other countries", "Headquarters not listed": "Not listed" };
+    let x0 = 4;
+    groups.forEach((gr, gi) => { const R0 = unit[gi] * sc / 2, cx = x0 + R0, cy = base - R0; x0 += 2 * R0 + gap;
+      const root = d3.hierarchy({ children: gr.ps.map(p => ({ ...p })) }).sum(d => d.n || 0).sort((a, b) => b.value - a.value);
+      d3.pack().size([2 * R0, 2 * R0]).padding(narrow ? 1.5 : 2.5)(root);
+      const g = svg.append("g").attr("transform", `translate(${cx - R0},${cy - R0})`);
+      g.append("circle").attr("cx", R0).attr("cy", R0).attr("r", R0 + 3).attr("fill", "#f6f3ef").attr("stroke", G1);
+      const leaf = g.selectAll("g").data(root.leaves()).join("g").attr("transform", d => `translate(${d.x},${d.y})`);
+      leaf.append("circle").attr("r", d => d.r).attr("fill", F6C[gi]).attr("stroke", "#fff").attr("stroke-width", 1).style("cursor", "pointer")
+        .on("mousemove", (ev, d) => { d3.select(ev.currentTarget).attr("stroke", INK).attr("stroke-width", 2); showTip(ev, `<b>${d.data.provider}</b>${trow("Endpoints serving Chinese models", d.data.n)}${trow("Headquarters", d.data.hq || "not listed")}${d.data.dcs && d.data.dcs.length ? trow("Data centres listed", d.data.dcs.slice(0, 5).join(", ")) : ""}`); })
+        .on("mouseleave", ev => { d3.select(ev.currentTarget).attr("stroke", "#fff").attr("stroke-width", 1); hideTip(); });
+      const fits = d => d.r >= 20 && d.data.provider.length * 6.3 < 2 * d.r - 10, ink = gi === 0 ? "#fff" : INK;
+      leaf.filter(fits).append("text").attr("class", "pk-l").attr("text-anchor", "middle").attr("dy", "-0.1em").style("fill", ink).text(d => d.data.provider);
+      leaf.filter(fits).append("text").attr("class", "pk-n").attr("text-anchor", "middle").attr("dy", "1.15em").style("fill", ink).text(d => d.data.n);
+      const t = svg.append("text").attr("x", cx).attr("y", base + 22).attr("text-anchor", "middle");
+      t.append("tspan").attr("class", "pk-big").text(d3.sum(gr.ps, p => p.n));
+      t.append("tspan").attr("class", "pk-cap").attr("x", cx).attr("dy", "1.45em").text(narrow ? names[gr.k].replace("Chinese parent company", "Chinese parent") : names[gr.k]); });
   },
 };
 
