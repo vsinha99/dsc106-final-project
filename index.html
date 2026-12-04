@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap">
 <link rel="stylesheet" href="css/p3.css?v=16">
-<link rel="stylesheet" href="css/oversight.css?v=124">
+<link rel="stylesheet" href="css/oversight.css?v=136">
 </head>
 <body>
 <div class="topbar"><span class="brand"><b>DSC 106</b> Final Project</span><div class="seg view-seg" id="view-toggle" role="group" aria-label="Reading mode"></div></div>
@@ -70,19 +70,20 @@
   <p>The US reporting duty began on 26 January 2024, when the Department of Commerce sent a mandatory survey under the Defense Production Act to the companies it identified as developing frontier models or large computing clusters<a class="cite" href="#r19">19</a>. Two kinds of company had to report: developers training a model with more than 10<sup>26</sup> operations, and owners of a computing cluster able to perform more than 10<sup>20</sup> operations per second over a fast network<a class="cite" href="#r1">1</a>. In September 2024 the Bureau of Industry and Security proposed making the reports quarterly and estimated that no more than fifteen companies would cross the thresholds<a class="cite" href="#r20">20</a>. Executive Order 14148 revoked the underlying order on 20 January 2025, before the quarterly rule was finalised<a class="cite" href="#r2">2</a>. The figure below shows what a cluster at the 10<sup>20</sup> threshold contains.</p>
   <figure class="fig fig-full illus">
     <p class="fig-k">Figure 4</p>
+    <div class="fig-toolbar"><span class="rp-date" id="cluster-name"></span><div class="seg" id="cluster-view" role="group" aria-label="Scale"></div></div>
     <div class="fig-stage chart" id="cluster-wrap"><svg id="cluster" role="img" aria-label="Cutaway illustration of a data hall: rows of accelerator racks, an overhead network fabric, liquid cooling loops, chillers and a substation, with a detail view of one server"></svg></div>
     <ol class="parts" id="cluster-parts"></ol>
-    <figcaption><b>Figure 4.</b> What a cluster above the former threshold contains. The threshold of 10<sup>20</sup> operations per second corresponds to about 50,000 H100s working as one machine, joined by a network fast enough to train a single model. Hover a numbered part, or its entry in the list, to isolate it.</figcaption>
+    <figcaption><b>Figure 4.</b> What a cluster above the former threshold contains. The threshold of 10<sup>20</sup> operations per second corresponds to about 50,000 H100s working as one machine, joined by a network fast enough to train a single model. Switch to the threshold to see the 25 halls a cluster of that size needs. Hover a numbered part, or its entry in the list, to isolate it.</figcaption>
   </figure>
   <p>For its first five months the duty reached no facility at all: none in Epoch's records exceeded the cluster threshold until June 2024, when one at QTS's campus in Richmond, Virginia, crossed it. By the end of the year nine facilities had, eight of them in the United States, holding 13% of the world's AI compute. That was the high point. Over the next eighteen months the share of world compute in facilities above the same threshold tripled, to 43%, while the share reporting to any government fell to zero.</p>
-  <p>Behind the share is a short list of buildings and companies. In November 2026 the 65 facilities above the threshold held 15.7 million H100-equivalents, twenty times the total at revocation, operated by at least twelve named companies. A single site, xAI's Colossus 2 in Memphis, holds nearly twice the computing power of all nine facilities that were reportable at the end of 2024. The figure below places each of those 65 facilities on the day it crossed the threshold, sized by its computing power today. The nine black circles crossed while the duty applied. Behind them, the crimson area is the total computing power above the threshold, and the black sliver at its base is the part that reported. Drag the slider to count the facilities at any date, hover a circle for its details, or size the circles by their power on the day they crossed.</p>
+  <p>Behind the share is a short list of buildings and companies. In November 2026 the 65 facilities above the threshold held 15.7 million H100-equivalents, twenty times the total at revocation, operated by at least twelve named companies. A single site, xAI's Colossus 2 in Memphis, holds nearly twice the computing power of all nine facilities that were reportable at the end of 2024. The figure below places each of those 65 facilities on the day it crossed the threshold, sized by its computing power today. The nine black circles crossed while the duty applied. Beneath them, on the same time axis, is the computing power those facilities held: the black band is the part that reported, the crimson wash the part that did not. Drag the slider to count the facilities at any date, hover a circle for its details, or size the circles by their power on the day they crossed.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 5</p>
     <div class="fig-toolbar"><span class="rp-date" id="f2-size-name"></span><div class="seg" id="f2-size" role="group" aria-label="Circle size"></div></div>
     <div class="fig-stage chart" id="f2-wrap"><svg id="f2" role="img" aria-label="Each facility above the former US threshold placed at the date it crossed, sized by computing power, over the total computing power above the threshold"></svg></div>
-    <ol class="parts" id="f2-key"></ol>
     <div class="legend" id="f2-legend"></div>
-    <figcaption><b>Figure 5.</b> The 65 facilities in Epoch's Frontier Data Centers hub that crossed the former US threshold of 10<sup>20</sup> operations per second by November 2026, each placed at the date it crossed and sized by its computing power. Black circles crossed while the US reporting duty applied. The crimson area is the total computing power in facilities above the threshold; the black area at its base is the part that reported to a government. Drag the slider to move through time.</figcaption>
+    <ol class="parts" id="f2-key"></ol>
+    <figcaption><b>Figure 5.</b> Above: the 65 facilities in Epoch's Frontier Data Centers hub that crossed the former US threshold of 10<sup>20</sup> operations per second by November 2026, each placed on the date it crossed and sized by its computing power; black circles crossed while the US reporting duty applied. Below, on the same time axis: the computing power in facilities above the threshold, in H100-equivalents, split into the part that reported to a government (black) and the part that did not (crimson wash). Drag the slider to move through time; hover the numbered marker, or its entry, to pick out the facilities that reported.</figcaption>
   </figure>
 </section>
 
@@ -94,9 +95,9 @@
     <div class="fig-toolbar"><span class="rp-date" id="f3-pick-name"></span><div class="seg" id="f3-pick" role="group" aria-label="Rule"></div></div>
     
     <div class="fig-stage chart" id="f3-wrap"><svg id="f3" role="img" aria-label="Scatter of 1,232 training runs by release date and training compute, with legal thresholds"></svg></div>
-    <ol class="parts" id="f3-key"></ol>
     <div class="legend" id="f3-legend"></div>
-    <figcaption><b>Figure 6.</b> Every model in Epoch's database with a release date and a training-compute estimate, January 2018 to November 2026, on a log scale, over a smoothed surface of where runs cluster. The 28 runs above 10<sup>25</sup> operations glow, and fill black when the selected rule applied at release. Each numbered box is where a rule applies, from the day it took effect, above its threshold; the key beneath names them. The black line traces the largest run to date.</figcaption>
+    <ol class="parts" id="f3-key"></ol>
+    <figcaption><b>Figure 6.</b> Every model in Epoch's database with a release date and a training-compute estimate, January 2018 to November 2026, on a log scale, over a smoothed surface of where runs cluster. The 28 runs above 10<sup>25</sup> operations glow, and fill black when the selected rule applied at release. Each numbered box is where a rule applies, from the day it took effect, above its threshold; the key beneath names them. Hover a number, or its entry, to highlight its box. The black line traces the largest run to date.</figcaption>
   </figure>
 </section>
 
@@ -111,9 +112,10 @@
   </figure>
   <figure class="fig fig-full illus">
     <p class="fig-k">Figure 8</p>
+    <div class="fig-toolbar"><span class="rp-date" id="chip-name"></span><div class="seg" id="chip-view" role="group" aria-label="View"></div></div>
     <div class="fig-stage chart" id="chip-wrap"><svg id="chip" role="img" aria-label="Exploded illustration of an Nvidia H100 package: module board, substrate, interposer, processor and memory, and cold plate"></svg></div>
     <ol class="parts" id="chip-parts"></ol>
-    <figcaption><b>Figure 8.</b> Inside one H100, which performs 989 trillion 16-bit operations per second. Hover a numbered layer, or its entry in the list, to isolate it. Specifications from Nvidia's H100 data sheet; drawing not to scale.</figcaption>
+    <figcaption><b>Figure 8.</b> Inside one H100, which performs 989 trillion 16-bit operations per second. Drag the drawing up or down, or use the buttons, to pull the layers apart or press them together; the circle shows the compute units inside the die. Hover a numbered layer, or its entry in the list, to isolate it. Specifications from Nvidia's H100 data sheet and architecture paper; drawing not to scale.</figcaption>
   </figure>
   <p>The ladder below applies that arithmetic to every tracked facility at five moments. Each dot is a facility, placed at the largest run it could perform in 100 days; the dotted lines are the legal thresholds, which the buttons above the chart jump to, and the black diamond is the largest model actually released by then. Over three years the dots move right past both lines. The black line is a threshold you can drag left or right; each row counts the facilities beyond it. Set at 10<sup>26</sup>, the count rises from none in January 2023 to seventy-five in November 2026. Hover a dot to follow one facility down the rows.</p>
   <figure class="fig fig-full">
@@ -267,6 +269,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="vendor/d3.v7.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/oversight.js?v=124"></script>
+<script src="js/oversight.js?v=136"></script>
 </body>
 </html>

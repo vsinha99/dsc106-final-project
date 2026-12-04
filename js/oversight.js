@@ -149,6 +149,7 @@ const F1 = {
     this.iso = svg.append("g").style("pointer-events", "none").attr("fill", "none").attr("stroke", R(0.85)).attr("stroke-opacity", 0.3);
     if (us) svg.append("path").datum(topojson.mesh(D.states, D.states.objects.states, (a, b) => a !== b)).attr("d", path).attr("fill", "none").attr("stroke", "#fff").attr("stroke-width", 0.7).attr("stroke-opacity", 0.6).style("pointer-events", "none");
     this.pts = D.facilities.map(f => ({ f, op: ownName(f), p: proj([f.lon, f.lat]) })).filter(d => d.p);
+    this.pulse = svg.append("g").style("pointer-events", "none"); this.live0 = null;
     this.glow = svg.append("g").style("pointer-events", "none").selectAll("circle").data(this.pts).join("circle").attr("cx", d => d.p[0]).attr("cy", d => d.p[1]).attr("fill", "url(#dc)").style("mix-blend-mode", "multiply");
     const sp = (this.spg = svg.append("g")).selectAll("g").data(this.pts).join("g").attr("transform", d => `translate(${d.p[0]},${d.p[1]})`).style("cursor", "pointer")
       .on("mousemove", (e, d) => { const s = this.st.get(d); if (!s.h) return; this.focus(d.op); showTip(e, `<b>${d.f.name}</b><div class="t-muted">${d.op} · ${d.f.country}</div>${trow(mdate(this.mon[this.t]), fmtH(s.h) + " H100e")}${trow(`${d.op} sites operating`, this.pts.filter(q => q.op === d.op && this.st.get(q).h > 0).length)}${trow("Above the former reporting threshold", s.p >= 1e20 ? "yes" : "no")}${trow("Reporting to a government", s.lit ? "yes" : "no")}`); })
@@ -196,6 +197,8 @@ const F1 = {
     const cs = d3.contours().size([this.gw, this.gh]).thresholds(d3.range(1, 9).map(k => this.dmax * Math.pow(k / 9, 2)))(G);
     this.iso.attr("transform", `scale(${this.cell})`).selectAll("path").data(cs).join("path").attr("d", d3.geoPath()).attr("stroke-width", 0.7 / this.cell);
     const live = this.pts.filter(d => st.get(d).h > 0);
+    if (this.live0 && !reduceMotion && tf > (this.tf0 ?? -1) && tf - (this.tf0 ?? 0) < 2) live.forEach(d => { if (!this.live0.has(d)) this.pulse.append("circle").attr("cx", d.p[0]).attr("cy", d.p[1]).attr("r", 3).attr("fill", "none").attr("stroke", R(0.7)).attr("stroke-width", 2).attr("opacity", 0.9).transition().duration(1300).ease(d3.easeCubicOut).attr("r", this.us ? 34 : 20).attr("opacity", 0).remove(); });
+    this.live0 = new Set(live); this.tf0 = tf;
     this.glow.attr("r", d => st.get(d).sh * 2); this.spg.selectAll("g").sort((a, b) => st.get(b).h - st.get(a).h);
     this.spk.attr("r", d => st.get(d).sh).attr("fill", d => st.get(d).lit ? INK : "rgba(255,255,255,0.22)").attr("stroke", d => { const s = st.get(d); return s.lit ? "#fff" : s.p >= 1e20 ? R(0.92) : R(0.62); }).attr("stroke-width", d => st.get(d).p >= 1e20 ? 1.5 : 0.9);
     // labels on the largest spikes
@@ -278,70 +281,85 @@ const F2 = {
   init() {
     this.size = "now"; this.op = null;
     this.fs = D.facilities.filter(f => f.cross && new Date(f.cross + "T00:00:00") <= NOW).map(f => { const dt = new Date(f.cross + "T00:00:00"), h0 = capAt(f, dt)[0], h1 = capAt(f, NOW)[0]; return { f, op: ownName(f), dt, h0, h1, rep: f.country === "United States" && dt >= EO[0] && dt < EO[1] }; });
-    this.mon = d3.timeMonth.range(new Date(2024, 0, 1), new Date(2026, 10, 2));
+    this.mon = d3.timeMonth.range(new Date(2024, 3, 1), new Date(2026, 10, 2)).concat([NOW]);
     this.tot = this.mon.map(m => ({ m, v: d3.sum(D.facilities, f => { const [h, p] = capAt(f, m); return p >= 1e20 ? h : 0; }), r: d3.sum(D.facilities, f => { const [h, p] = capAt(f, m); return covered(f, m, p) ? h : 0; }) }));
     seg("f2-size", [["now", "Size today"], ["then", "Size when it crossed"]], this.size, v => { this.size = v; this.layout(true); });
     responsive("#f2-wrap", w => this.draw(w));
-    legend("#f2-legend", [{ type: "ring", color: R(0.85), label: "Facility, sized by computing power" }, { type: "dot", color: INK, label: "Crossed while reporting was required" }, { type: "ramp", color: `linear-gradient(90deg, ${R(0.08)}, ${R(0.45)})`, label: "Total computing power above the threshold" }]);
+    legend("#f2-legend", [{ type: "ring", color: R(0.8), label: "Facility, sized by computing power" }, { type: "dot", color: INK, label: "Crossed while reporting was required" }, { type: "ramp", color: `linear-gradient(90deg, ${R(0.12)}, ${R(0.5)})`, label: "Computing power not reporting" }, { type: "sq", color: INK, label: "Computing power reporting" }]);
   },
   draw(W) {
-    const narrow = W < 640, m = { l: 4, r: 4, t: 34, b: 70 }, H = narrow ? 456 : 556, svg = sized("f2", W, H), w = W - m.l - m.r, h = H - m.t - m.b;
-    const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`), x = d3.scaleTime().domain([new Date(2024, 3, 1), NOW]).range([narrow ? 64 : 84, w - (narrow ? 64 : 84)]);
-    Object.assign(this, { g, x, w, h, narrow, cy: h * 0.5 });
+    // two panels on one time axis: each facility on the day it crossed (above), and the computing power above the threshold (below)
+    const narrow = W < 640, ml = narrow ? 40 : 54, mr = narrow ? 50 : 62, top = 40, hB = narrow ? 250 : 300, gap = 34, hA = narrow ? 130 : 160, H = top + hB + gap + hA + 44, svg = sized("f2", W, H);
+    const x = d3.scaleTime().domain([new Date(2024, 3, 1), NOW]).range([ml, W - mr]), yA0 = top + hB + gap, yA1 = yA0 + hA;
+    const ya = d3.scaleLinear().domain([0, d3.max(this.tot, d => d.v)]).nice(3).range([yA1, yA0]);
+    Object.assign(this, { svg, x, ya, narrow, top, hB, yA0, yA1, cy: top + hB / 2 });
     const defs = svg.append("defs"), rg = defs.append("radialGradient").attr("id", "f2g");
-    [[0, R(0.85), 0.5], [0.6, R(0.65), 0.18], [1, R(0.5), 0]].forEach(([o, c, op]) => rg.append("stop").attr("offset", o).attr("stop-color", c).attr("stop-opacity", op));
-    const ag = defs.append("linearGradient").attr("id", "f2a").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 1); ag.append("stop").attr("offset", 0).attr("stop-color", R(0.45)).attr("stop-opacity", 0.35); ag.append("stop").attr("offset", 1).attr("stop-color", R(0.1)).attr("stop-opacity", 0.06);
-    // total above the threshold, filling up from the baseline
-    const ya = d3.scaleLinear().domain([0, d3.max(this.tot, d => d.v)]).range([h, 8]), tot = this.tot.filter(d => d.m >= x.domain()[0]);
-    g.append("path").attr("d", d3.area().x(d => x(d.m)).y0(h).y1(d => ya(d.v)).curve(d3.curveMonotoneX)(tot)).attr("fill", "url(#f2a)");
-    g.append("path").attr("d", d3.line().x(d => x(d.m)).y(d => ya(d.v)).curve(d3.curveMonotoneX)(tot)).attr("fill", "none").attr("stroke", R(0.55)).attr("stroke-width", 1.2).attr("stroke-opacity", 0.6);
-    g.append("path").attr("d", d3.area().x(d => x(d.m)).y0(h).y1(d => ya(d.r)).curve(d3.curveMonotoneX)(tot)).attr("fill", INK).attr("opacity", 0.85);
-    // the year ticks and the revocation
-    { const xr = x(EO[1]); g.append("line").attr("x1", xr).attr("x2", xr).attr("y1", 44).attr("y2", h).attr("stroke", INK).attr("stroke-width", 0.9).attr("stroke-dasharray", "2 4").attr("opacity", 0.6); chartMark(g, xr, 44, xr + 18, 22); }
-    chartKey("#f2-key", "US reporting duty revoked, 20 January 2025.", "Facilities to the left of the line crossed the threshold while it applied; the nine in black reported. None has since.");
-    d3.timeMonth.range(x.domain()[0], NOW, 3).forEach(d => g.append("line").attr("x1", x(d)).attr("x2", x(d)).attr("y1", h).attr("y2", h + (d.getMonth() ? 4 : 8)).attr("stroke", G2));
-    [2025, 2026].forEach(y => g.append("text").attr("class", "ax").attr("x", x(new Date(y, 0, 1))).attr("y", h + 22).attr("text-anchor", "middle").text(y));
-    g.append("line").attr("x1", 0).attr("x2", w).attr("y1", h + 0.5).attr("y2", h + 0.5).attr("stroke", G2);
-    this.glow = g.append("g").style("pointer-events", "none").selectAll("circle").data(this.fs).join("circle").attr("fill", "url(#f2g)").style("mix-blend-mode", "multiply");
-    this.dots = g.append("g").attr("class", "f2-dots").selectAll("circle").data(this.fs).join("circle").style("cursor", "pointer").attr("stroke-width", 1.4)
+    [[0, R(0.85), 0.42], [0.6, R(0.65), 0.14], [1, R(0.5), 0]].forEach(([o, c, op]) => rg.append("stop").attr("offset", o).attr("stop-color", c).attr("stop-opacity", op));
+    const ag = defs.append("linearGradient").attr("id", "f2a").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 1); ag.append("stop").attr("offset", 0).attr("stop-color", R(0.5)).attr("stop-opacity", 0.38); ag.append("stop").attr("offset", 1).attr("stop-color", R(0.12)).attr("stop-opacity", 0.06);
+    const [X0, X1] = x.range();
+    // panel titles, in the axis type
+    // lower panel: gridlines, then reporting (black) under not reporting (crimson)
+    ya.ticks(3).forEach(v => { if (!v) return; svg.append("line").attr("class", "grid").attr("x1", X0).attr("x2", X1).attr("y1", ya(v)).attr("y2", ya(v)); svg.append("text").attr("class", "ax").attr("x", X0 - 8).attr("y", ya(v)).attr("dy", "0.32em").attr("text-anchor", "end").text(fmtH(v)); });
+    const ar = d3.area().x(d => x(d.m)).curve(d3.curveMonotoneX);
+    svg.append("path").attr("d", ar.y0(d => ya(d.r)).y1(d => ya(d.v))(this.tot)).attr("fill", "url(#f2a)");
+    svg.append("path").attr("d", d3.line().x(d => x(d.m)).y(d => ya(d.v)).curve(d3.curveMonotoneX)(this.tot)).attr("fill", "none").attr("stroke", R(0.62)).attr("stroke-width", 1.6);
+    svg.append("path").attr("d", d3.area().x(d => x(d.m)).y0(yA1).y1(d => ya(d.r)).curve(d3.curveMonotoneX)(this.tot)).attr("fill", INK).attr("opacity", 0.85);
+    // shared time axis
+    svg.append("line").attr("x1", X0).attr("x2", X1).attr("y1", yA1 + 0.5).attr("y2", yA1 + 0.5).attr("stroke", G2);
+    d3.timeMonth.range(x.domain()[0], NOW, 3).forEach(d => svg.append("line").attr("x1", x(d)).attr("x2", x(d)).attr("y1", yA1).attr("y2", yA1 + (d.getMonth() ? 4 : 8)).attr("stroke", G2));
+    [2025, 2026].forEach(yv => svg.append("text").attr("class", "ax").attr("x", x(new Date(yv, 0, 1))).attr("y", yA1 + 34).attr("text-anchor", "middle").text(yv));
+    svg.append("line").attr("x1", X0).attr("x2", X1).attr("y1", top + hB + 0.5).attr("y2", top + hB + 0.5).attr("stroke", G1);
+    // the revocation, through both panels, numbered and explained in the key
+    { const xr = x(EO[1]); svg.append("line").attr("x1", xr).attr("x2", xr).attr("y1", top + 6).attr("y2", yA1).attr("stroke", INK).attr("stroke-width", 0.9).attr("stroke-dasharray", "2 4").attr("opacity", 0.6); chartMark(svg, xr, top + 6, xr + 18, top - 14); }
+    chartKey("#f2-key", "US reporting duty revoked, 20 January 2025.", "Facilities to the left of the line crossed the threshold while it applied; the nine in black reported. Below, the black band of reporting compute ends there, while the crimson wash keeps growing.");
+    // upper panel: the facilities
+    this.glow = svg.append("g").style("pointer-events", "none").selectAll("circle").data(this.fs).join("circle").attr("fill", "url(#f2g)").style("mix-blend-mode", "multiply");
+    this.dots = svg.append("g").attr("class", "f2-dots").selectAll("circle").data(this.fs).join("circle").style("cursor", "pointer").attr("stroke-width", 1.4)
       .on("mousemove", (ev, d) => { this.focus(d.op); showTip(ev, `<b>${d.f.name}</b><div class="t-muted">${d.op} · ${d.f.country}</div>${trow("Crossed the threshold", d3.timeFormat("%-d %b %Y")(d.dt))}${trow("Computing power then", fmtH(d.h0) + " H100e")}${trow("Computing power today", fmtH(d.h1) + " H100e")}${trow("Reported to a government", d.rep ? "yes, until January 2025" : "no")}`); })
       .on("mouseleave", () => { this.focus(null); hideTip(); });
-    this.labs = g.append("g").style("pointer-events", "none");
-    // the slider: drag the line (or its handle) along time; facilities appear as they cross
-    const [x0, x1] = x.range(), at = px => x.invert(Math.max(x0, Math.min(x1, px)));
-    g.insert("rect", ":first-child").attr("x", 0).attr("y", 0).attr("width", w).attr("height", h + 56).attr("fill", "transparent").style("cursor", "ew-resize")
-      .call(d3.drag().on("start drag", ev => this.count(at(ev.x))));
-    const hd = (this.hd = g.append("g").style("cursor", "ew-resize").style("touch-action", "none"));
-    hd.append("rect").attr("x", -14).attr("y", 10).attr("width", 28).attr("height", h + 6).attr("fill", "transparent");
-    hd.append("line").attr("y1", 22).attr("y2", h).attr("stroke", INK).attr("stroke-width", 2);
-    const kn = hd.append("g").attr("transform", `translate(0,${h})`); kn.append("circle").attr("r", 13).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 2); kn.append("path").attr("d", "M-8,0l4.5,-4.5v9zM8,0l-4.5,-4.5v9z").attr("fill", INK);
-    this.pill = hd.append("g").attr("transform", "translate(0,10)"); this.pillR = this.pill.append("rect").attr("y", -13).attr("height", 26).attr("rx", 13).attr("fill", INK); this.pillT = this.pill.append("text").attr("class", "pill-t").attr("text-anchor", "middle").attr("dy", "0.34em").style("font-size", "12.5px");
+    this.labs = svg.append("g").style("pointer-events", "none");
+    // readout where the slider meets the lower panel
+    this.rd = svg.append("g").style("pointer-events", "none");
+    this.rdDot = this.rd.append("circle").attr("r", 4.5).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 2);
+    this.rdT = { attr() { return this; }, text() { return this; } };
+    // the slider: a line through both panels, a date pill on top, the handle on the axis; drawn like Figure 9's
+    const at = px => x.invert(Math.max(X0, Math.min(X1, px)));
+    svg.insert("rect", ":first-child").attr("x", X0).attr("y", top).attr("width", X1 - X0).attr("height", yA1 - top).attr("fill", "transparent").style("cursor", "ew-resize").call(d3.drag().on("start drag", ev => this.count(at(ev.x))));
+    const hd = (this.hd = svg.append("g").style("cursor", "ew-resize").style("touch-action", "none"));
+    hd.append("rect").attr("x", -14).attr("y", top - 16).attr("width", 28).attr("height", yA1 - top + 32).attr("fill", "transparent");
+    hd.append("line").attr("y1", top - 4).attr("y2", yA1).attr("stroke", INK).attr("stroke-width", 2);
+    const kn = hd.append("g").attr("transform", `translate(0,${yA1})`); kn.append("circle").attr("r", 13).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 2); kn.append("path").attr("d", "M-8,0l4.5,-4.5v9zM8,0l-4.5,-4.5v9z").attr("fill", INK);
+    this.pill = hd.append("g").attr("transform", `translate(0,${top - 16})`); this.pillR = this.pill.append("rect").attr("y", -13).attr("height", 26).attr("rx", 13).attr("fill", INK); this.pillT = this.pill.append("text").attr("class", "pill-t").attr("text-anchor", "middle").attr("dy", "0.34em").style("font-size", "12.5px");
     hd.call(d3.drag().on("start drag", ev => this.count(at(ev.x))));
     svg.attr("tabindex", 0).on("keydown", ev => { if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); this.count(d3.timeMonth.offset(this.t, ev.key === "ArrowRight" ? 1 : -1)); } });
+    linkKey("#f2", "#f2-key", n => { const on = n != null; this.keyOn = on; this.dots.style("filter", d => on && d.rep ? "drop-shadow(0 0 3px rgba(173,23,89,.6))" : null).attr("opacity", d => on ? (d.rep ? 1 : 0.18) : (d.dt <= (this.t || NOW) ? 1 : 0.12)); });
     this.layout(false); this.count(this.t || NOW);
   },
   layout(anim) {
-    const { x, cy, h, narrow } = this, now = this.size === "now", rMax = narrow ? 22 : 40, hm = d3.max(this.fs, d => d.h1);
+    const { x, cy, top, hB, narrow } = this, now = this.size === "now", rMax = narrow ? 20 : 34, hm = d3.max(this.fs, d => d.h1);
     const r = d => Math.max(2.5, Math.sqrt((now ? d.h1 : d.h0) / hm) * rMax);
     const ns = this.fs.map(d => ({ d, x: x(d.dt), y: cy, r: r(d) }));
-    const sim = d3.forceSimulation(ns).force("x", d3.forceX(n => x(n.d.dt)).strength(0.9)).force("y", d3.forceY(cy).strength(0.06)).force("c", d3.forceCollide(n => n.r + 1.2).iterations(3)).stop();
+    const sim = d3.forceSimulation(ns).force("x", d3.forceX(n => x(n.d.dt)).strength(0.9)).force("y", d3.forceY(cy).strength(0.07)).force("c", d3.forceCollide(n => n.r + 1.2).iterations(3)).stop();
     for (let k = 0; k < 260; k++) sim.tick();
-    ns.forEach(n => { n.y = Math.max(n.r + 70, Math.min(h - n.r - 2, n.y)); n.d.n = n; });
-    const dur = anim && !reduceMotion ? 700 : 0, tr = s => dur ? s.transition().duration(dur).ease(d3.easeCubicInOut) : s;
-    tr(this.glow).attr("cx", d => d.n.x).attr("cy", d => d.n.y).attr("r", d => d.n.r * 1.5);
-    tr(this.dots).attr("cx", d => d.n.x).attr("cy", d => d.n.y).attr("r", d => d.n.r).attr("fill", d => d.rep ? INK : "rgba(255,255,255,0.55)").attr("stroke", d => d.rep ? "#fff" : R(0.8));
+    ns.forEach(n => { n.y = Math.max(top + n.r + 14, Math.min(top + hB - n.r - 6, n.y)); n.d.n = n; });
+    const dur = anim && !reduceMotion ? 700 : 0, tr = q => dur ? q.transition().duration(dur).ease(d3.easeCubicInOut) : q;
+    tr(this.glow).attr("cx", d => d.n.x).attr("cy", d => d.n.y).attr("r", d => d.n.r * 1.45);
+    tr(this.dots).attr("cx", d => d.n.x).attr("cy", d => d.n.y).attr("r", d => d.n.r).attr("fill", d => d.rep ? INK : "rgba(255,255,255,0.6)").attr("stroke", d => d.rep ? "#fff" : R(0.8));
     this.labs.selectAll("*").remove();
     const short = n => n.replace(/^(OpenAI Stargate|Anthropic-Amazon|Meta|xAI|Google|Microsoft|AWS|Oracle) /, "");
-    const show = () => this.fs.filter(d => d.n.r >= (narrow ? 18 : 27)).forEach(d => { const n = d.n, nm = short(d.f.name); if (nm.length * 6.2 > n.r * 2 - 6) return;
+    const show = () => this.fs.filter(d => d.n.r >= (narrow ? 17 : 25)).forEach(d => { const n = d.n, nm = short(d.f.name); if (nm.length * 6.2 > n.r * 2 - 6) return;
       const t = this.labs.append("text").attr("x", n.x).attr("y", n.y - 3).attr("text-anchor", "middle"); t.append("tspan").attr("class", "bub-n").text(nm); t.append("tspan").attr("class", "bub-v").attr("x", n.x).attr("dy", "1.25em").text(fmtH(now ? d.h1 : d.h0)); });
-    dur ? setTimeout(show, dur) : show();
   },
   count(t) {
-    const { x } = this; t = new Date(Math.max(+x.domain()[0], Math.min(+NOW, +t))); this.t = t;
-    const k = this.fs.filter(d => d.dt <= t).length, px = x(t), lbl = `◀  ${mdate(t)}  ▶`, pw = lbl.length * 7.4 + 28, [x0, x1] = x.range();
+    const { x, ya } = this; t = new Date(Math.max(+x.domain()[0], Math.min(+NOW, +t))); this.t = t;
+    const k = this.fs.filter(d => d.dt <= t).length, px = x(t), lbl = `◀  ${mdate(t)}  ▶`, pw = lbl.length * 7.4 + 28;
     this.hd.attr("transform", `translate(${px},0)`); d3.select("#f2-size-name").text(`${k} facilities above the threshold`);
     this.pillR.attr("x", -pw / 2).attr("width", pw); this.pillT.attr("x", 0).text(lbl);
-    this.dots.attr("opacity", d => d.dt <= t && (!this.op || d.op === this.op) ? 1 : 0.12); this.glow.attr("opacity", d => d.dt <= t ? 1 : 0.08);
+    // the computing power at the slider's date
+    const i = d3.bisector(d => d.m).right(this.tot, t) - 1, d = this.tot[Math.max(0, i)], yy = ya(d.v), right = px < x.range()[1] - 150;
+    this.rdDot.attr("cx", px).attr("cy", yy);
+    this.rdT.attr("x", px + (right ? -10 : -10)).attr("y", Math.max(this.yA0 + 6, yy - 14)).attr("text-anchor", "end").text(`${fmtH(d.v)} H100e${d.r > 0 ? `, ${fmtH(d.r)} reporting` : ""}`);
+    this.dots.attr("opacity", q => this.keyOn ? (q.rep ? 1 : 0.18) : q.dt <= t && (!this.op || q.op === this.op) ? 1 : 0.12); this.glow.attr("opacity", q => q.dt <= t ? 1 : 0.08);
   },
   focus(op) { this.op = op; const t = this.t || NOW; this.dots.attr("opacity", d => d.dt <= t && (!op || d.op === op) ? 1 : 0.12); this.glow.attr("opacity", d => d.dt <= t && (!op || d.op === op) ? 1 : 0.08); },
 };
@@ -434,6 +452,8 @@ const CLU = {
     for (let i = 0; i < 3; i++) { shadow(power, 37.8, 15.5 + i * 2.8, 2.1, 2, 0.14); box(power, 37.8, 15.5 + i * 2.8, 0, 2.1, 2, 1.7, [R(0.3), R(0.52), R(0.68)]); const f = P(38.85, 16.5 + i * 2.8, 1.7); for (let k = -2; k <= 2; k++) power.append("line").attr("x1", f[0] + k * 3).attr("x2", f[0] + k * 3).attr("y1", f[1] - 4).attr("y2", f[1] + 4).attr("stroke", R(0.2)).attr("stroke-width", 0.8); }
     const t0 = P(40.8, 25, 0), t1 = P(40.8, 25, 5.4); power.append("path").attr("d", `M${t0[0] - 7},${t0[1]}L${t1[0]},${t1[1]}L${t0[0] + 7},${t0[1]}M${t1[0] - 9},${t1[1] + 8}H${t1[0] + 9}M${t1[0] - 6},${t1[1] + 16}H${t1[0] + 6}`).attr("stroke", WG.w6).attr("fill", "none");
     [-8, 8].forEach(dx => power.append("path").attr("d", `M${t1[0] + dx},${t1[1] + 8}Q${t1[0] + dx + 40},${t1[1] + 46} ${t1[0] + dx + 92},${t1[1] + 80}`).attr("stroke", WG.w5).attr("fill", "none").attr("stroke-width", 0.8));
+    cool.selectAll("path").filter(function () { return this.getAttribute("stroke") === R(0.55); }).classed("flow", true);
+    power.selectAll("path").filter(function () { return this.getAttribute("stroke") === WG.w5 && +this.getAttribute("stroke-width") < 1; }).classed("flow flow-p", true);
     // network: overhead fabric trays with cable drops to every rack, joined at a spine
     const net = part("net");
     for (let r = 0; r < NR; r++) { const y = Y0 + r * RY + 0.75; line(net, [X0 - 0.4, y, 6.6], [X0 + NC * RX + 0.4, y, 6.6], INK, 2.4);
@@ -483,15 +503,38 @@ const CLU = {
     [-72, -38, -4, 30].forEach(x => iv.append("rect").attr("x", x).attr("y", -14).attr("width", 13).attr("height", 22).attr("rx", 1.5).attr("fill", INK));
     [[58, -50], [58, 14]].forEach(([x, y]) => { iv.append("rect").attr("x", x).attr("y", y).attr("width", 26).attr("height", 26).attr("rx", 2).attr("fill", WG.w4); for (let k = 0; k < 4; k++) iv.append("rect").attr("x", x - 1 + k * 7.5).attr("y", y + 30).attr("width", 4).attr("height", 14).attr("fill", WG.w3); });
     srv.append("circle").attr("cx", cx).attr("cy", cy).attr("r", rr).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.5);
-    const focus = k => Object.entries(parts).forEach(([kk, el]) => el.transition().duration(reduceMotion ? 0 : 250).attr("opacity", k == null || kk.split("_")[0] === k ? 1 : kk.startsWith("shell") ? 0.6 : 0.12));
+    const focus = k => Object.entries(parts).forEach(([kk, el]) => { const on = k != null && kk.split("_")[0] === k; el.style("filter", on && kk !== "server" ? "drop-shadow(0 0 2.5px rgba(173,23,89,.55))" : null); el.transition().duration(reduceMotion ? 0 : 250).attr("opacity", k == null || on ? 1 : kk.startsWith("shell") ? 0.85 : 0.42); });
     const set = partsKey(svg, "#cluster-parts", [
       { key: "racks", at: P(X0 + 0.9, Y0, 4.8), to: [-34, -44], head: "Accelerator racks.", body: "Sixty racks of four eight-accelerator servers, about 2,000 chips. A cluster at the former threshold needs some 25 halls like this." },
       { key: "net", at: P(X0 + 14, Y0 + 0.75, 6.6), to: [14, -54], head: "Network fabric.", body: "Overhead trays carry fibre to every rack, so all the accelerators can train one model. The former rule counted only clusters on such a network." },
       { key: "cool", at: P(39, 2, 1.7), to: [44, -44], head: "Cooling.", body: "Chilled air rises through perforated tiles; contained hot aisles and liquid loops carry the heat to chillers outside." },
-      { key: "power", at: P(38.9, 18.3, 1.7), to: [52, 36], head: "Power.", body: "Busways feed each row from an on-site substation, with diesel generators and a fuel tank for outages. 50,000 H100s draw on the order of 60 MW." },
+      { key: "power", at: P(38.9, 18.3, 1.7), to: [52, 36], head: "Power.", body: "Busways feed each row from an on-site substation, with diesel generators and a fuel tank for outages. Each server draws up to 10.2 kW, so a rack of four takes about 40 kW and this hall about 2.5 MW; 50,000 H100s draw on the order of 60 MW." },
       { key: "server", at: [cx + 76, cy - 76], head: "One server.", body: "Eight H100s under cold plates, joined by four NVSwitch chips, with two host processors and their memory." }], focus);
     this.set = set; this.keys = ["racks", "net", "cool", "power", "server"]; this.cur = null;
     Object.entries(parts).filter(([k]) => !k.startsWith("shell")).forEach(([k, el]) => el.style("cursor", "pointer").on("mouseenter", () => set(k.split("_")[0])).on("mouseleave", () => set(null)));
+    // the cluster the former threshold described: about 50,000 H100s, 25 halls like this one
+    const marks = d3.select(svg.node().lastChild), s2 = 2.9, ox2 = 457, oy2 = 48, P2 = (x, y, z = 0) => [ox2 + (x - y) * s2 * 0.866, oy2 + (x + y) * s2 * 0.5 - z * s2], poly2 = pts => "M" + pts.map(q => P2(...q).join(",")).join("L") + "Z";
+    const campus = svg.insert("g", () => g.node()).attr("opacity", 0).style("pointer-events", "none");
+    const blocks = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) blocks.push([c * 41, r * 31, r * 5 + c]);
+    blocks.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1])).forEach(([bx, by, i]) => { const q = campus.append("g").attr("class", "hall-b").attr("data-i", i), hgt = 8;
+      q.append("path").attr("d", poly2([[bx + 1, by + 1, -0.6], [bx + 37, by + 1, -0.6], [bx + 37, by + 28, -0.6], [bx + 1, by + 28, -0.6]])).attr("fill", "#45403a").attr("opacity", 0.1);
+      q.append("path").attr("d", poly2([[bx, by + 25, 0], [bx + 35, by + 25, 0], [bx + 35, by + 25, hgt], [bx, by + 25, hgt]])).attr("fill", WG.w3);
+      q.append("path").attr("d", poly2([[bx + 35, by, 0], [bx + 35, by + 25, 0], [bx + 35, by + 25, hgt], [bx + 35, by, hgt]])).attr("fill", WG.w4);
+      q.append("path").attr("d", poly2([[bx, by, hgt], [bx + 35, by, hgt], [bx + 35, by + 25, hgt], [bx, by + 25, hgt]])).attr("fill", i === 0 ? R(0.1) : WG.w1).attr("stroke", i === 0 ? R(0.6) : WG.w3).attr("stroke-width", i === 0 ? 1.6 : 0.6);
+      for (let k = 1; k < 5; k++) { const a = P2(bx + 2, by + k * 5, hgt), b = P2(bx + 33, by + k * 5, hgt); q.append("line").attr("x1", a[0]).attr("y1", a[1]).attr("x2", b[0]).attr("y2", b[1]).attr("stroke", i === 0 ? R(0.45) : WG.w3).attr("stroke-width", 0.8); }
+      for (let k = 0; k < 3; k++) { const c0 = P2(bx + 6 + k * 10, by + 12, hgt); q.append("ellipse").attr("cx", c0[0]).attr("cy", c0[1]).attr("rx", 5).attr("ry", 2.6).attr("fill", i === 0 ? R(0.3) : WG.w2); } });
+    const kz = s2 / 12.5, zoomT = `translate(${ox2 - kz * 400},${oy2 - kz * 110}) scale(${kz})`;
+    const view = m => { this.mode = m; const dur = reduceMotion ? 0 : 1100, big = m === "campus";
+      d3.select("#cluster-name").text(big ? "The former threshold: about 50,000 H100s in 25 halls" : "One hall: about 2,000 H100s");
+      if (big) { set(null); this.cur = null; }
+      g.transition().duration(dur).ease(d3.easeCubicInOut).attr("transform", big ? zoomT : null).attr("opacity", big ? 0 : 1);
+      marks.transition().duration(dur / 2).attr("opacity", big ? 0 : 1); marks.style("pointer-events", big ? "none" : null);
+      campus.transition().delay(big ? dur * 0.35 : 0).duration(dur * 0.65).attr("opacity", big ? 1 : 0);
+      campus.selectAll(".hall-b").attr("opacity", 0).transition().delay(d => 0).delay(function () { return big ? dur * 0.4 + (+this.getAttribute("data-i")) * 35 : 0; }).duration(300).attr("opacity", 1);
+      d3.select("#cluster-parts").style("opacity", big ? 0.35 : null); };
+    this.view = view;
+    seg("cluster-view", [["hall", "One hall"], ["campus", "The threshold"]], this.mode || "hall", view);
+    view(this.mode || "hall");
   },
 };
 
@@ -506,7 +549,7 @@ const CHIP = {
     const VW = 880, VH = 640, svg = d3.select("#chip").attr("viewBox", `0 0 ${VW} ${VH}`).attr("width", W).attr("height", W * VH / VW); svg.selectAll("*").remove();
     const K = isoKit(svg, 17, 404, 316), { P, poly, box, shadow, line } = K;
     const metal = K.grad("mt", WG.w0, WG.w3), dieG = K.grad("dg", R(0.5), R(0.78)), pcb = K.grad("pb", WG.w6, WG.w7), sub = K.grad("sb", WG.w5, WG.w6);
-    const layers = [], lift = { board: 0, sub: 120, die: 210, lid: 330 };
+    const layers = [], LX = { board: 0, sub: 120, die: 210, lid: 330 }, LA = { board: 0, sub: 8, die: 16, lid: 27 }, lift = { ...LX };
     const layer = (key, draw) => { const g = svg.append("g").attr("transform", `translate(0,${-lift[key]})`); draw(g); layers.push({ key, g }); return g; };
     const guides = svg.append("g");
     [[2.2, 1.4], [11.8, 1.4], [11.8, 8.6], [2.2, 8.6]].forEach(([x, y]) => { const a = P(x, y, 0.5), b = P(x, y, 0.8); guides.append("line").attr("x1", a[0]).attr("y1", a[1] - lift.sub + 6).attr("x2", b[0]).attr("y2", b[1] - lift.lid).attr("stroke", WG.w4).attr("stroke-dasharray", "3 4"); });
@@ -529,16 +572,47 @@ const CHIP = {
     layer("lid", g => { shadow(g, 2.2, 1.4, 9.6, 7.2, 0.1); box(g, 2.2, 1.4, 0, 9.6, 7.2, 0.8, [metal, WG.w2, WG.w3]);
       for (let i = 0; i < 12; i++) line(g, [2.6 + i * 0.8, 1.7, 0.8], [2.6 + i * 0.8, 8.3, 0.8], WG.w3, 1.3);
       [3.2, 5.2].forEach(x => { box(g, x, 0.1, 0.25, 0.9, 1.3, 0.55, [R(0.35), R(0.55), R(0.68)]); const c = P(x + 0.45, 0.1, 0.52); g.append("ellipse").attr("cx", c[0]).attr("cy", c[1]).attr("rx", 3.5).attr("ry", 2.2).attr("fill", R(0.2)); }); });
+    const icx = 112, icy = 520, ir = 90, ins = svg.append("g"), dieAt = P(7, 5, 0.7);
+    const lead = ins.append("path").attr("stroke", INK).attr("stroke-dasharray", "3 3").attr("fill", "none");
+    svg.select("defs").append("clipPath").attr("id", "die-clip").append("circle").attr("cx", icx).attr("cy", icy).attr("r", ir);
+    ins.append("circle").attr("cx", icx).attr("cy", icy).attr("r", ir + 3).attr("fill", "#fff");
+    const iv = ins.append("g").attr("clip-path", "url(#die-clip)").append("g").attr("transform", `translate(${icx},${icy})`);
+    iv.append("rect").attr("x", -ir).attr("y", -ir).attr("width", 2 * ir).attr("height", 2 * ir).attr("fill", R(0.08));
+    iv.append("rect").attr("x", -74).attr("y", -58).attr("width", 148).attr("height", 116).attr("rx", 3).attr("fill", R(0.18)).attr("stroke", R(0.5)).attr("stroke-width", 0.8);
+    iv.append("rect").attr("x", -70).attr("y", -6).attr("width", 140).attr("height", 12).attr("rx", 2).attr("fill", WG.w3);
+    let off = 0; const OFF = new Set([5, 22, 39, 47, 60, 77, 88, 101, 112, 120, 131, 140]);
+    [-1, 1].forEach(side => [0, 1, 2, 3].forEach(gq => { const gx0 = -70 + gq * 35.5, gy0 = side < 0 ? -54 : 10;
+      iv.append("rect").attr("x", gx0).attr("y", gy0).attr("width", 32).attr("height", 44).attr("rx", 2).attr("fill", "none").attr("stroke", R(0.55)).attr("stroke-width", 0.7);
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 6; b++) { const on = !OFF.has(off++); iv.append("rect").attr("x", gx0 + 2.5 + a * 9.4).attr("y", gy0 + 2.5 + b * 6.8).attr("width", 8.2).attr("height", 5.6).attr("rx", 1).attr("fill", on ? R(0.62) : WG.w3); } }));
+    ins.append("circle").attr("cx", icx).attr("cy", icy).attr("r", ir).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.5);
+    layers.push({ key: "sm", g: ins, fixed: true });
     const up = (p, k) => [p[0], p[1] - lift[k]];
-    const focus = k => { layers.forEach(l => l.g.transition().duration(reduceMotion ? 0 : 250).attr("opacity", k == null || l.key === k ? 1 : 0.16)); guides.attr("opacity", k ? 0.3 : 1); };
+    const focus = k => { layers.forEach(l => { const on = k != null && l.key === k; l.g.style("filter", on ? "drop-shadow(0 0 2.5px rgba(173,23,89,.55))" : null); l.g.transition().duration(reduceMotion ? 0 : 250).attr("opacity", k == null || on ? 1 : 0.4); }); guides.attr("opacity", k ? 0.4 : 1); };
     const set = partsKey(svg, "#chip-parts", [
       { key: "lid", at: up(P(11.8, 5, 0.8), "lid"), to: [62, 0], head: "Cold plate.", body: "Coolant flows through fins over the package, carrying away up to 700 W." },
       { key: "die", at: up(P(6, 3.4, 0.7), "die"), to: [-150, -40], head: "Processor and memory.", body: "A die of 80 billion transistors on TSMC's 4N process, beside five active stacks of HBM3: 80 GB at 3.35 TB/s." },
       { key: "die", at: up(P(11.6, 5, 0.25), "die"), to: [70, 26], head: "Silicon interposer.", body: "Wires the processor to its memory in TSMC's CoWoS packaging, the step that has limited supply." },
       { key: "sub", at: up(P(13, 5, 0.55), "sub"), to: [62, 0], head: "Package substrate.", body: "Fans thousands of connections out to the board." },
-      { key: "board", at: up(P(17, 5, 0.45), "board"), to: [56, 0], head: "Module board.", body: "Power stages, capacitors and the connectors that join eight modules in one server." }], focus);
-    this.set = set; this.keys = ["lid", "die", "sub", "board"]; this.cur = null;
+      { key: "board", at: up(P(17, 5, 0.45), "board"), to: [56, 0], head: "Module board.", body: "Power stages, capacitors and the connectors that join eight modules in one server." },
+      { key: "sm", at: [icx + 64, icy - 64], head: "Inside the die.", body: "144 compute units in eight clusters around a shared cache; 132 are switched on in the H100, each with four tensor cores. This is where the 989 trillion operations a second happen." }], focus);
+    this.set = set; this.keys = ["lid", "die", "sub", "board", "sm"]; this.cur = null;
     layers.forEach(l => l.g.style("cursor", "pointer").on("mouseenter", () => set(l.key)).on("mouseleave", () => set(null)));
+    // markers ride with their layers, so the drawing can be pulled apart and pushed back together
+    svg.selectAll(".pmark").each(function (d, i) { const k = ["lid", "die", "die", "sub", "board", "sm"][i], L = layers.find(l => l.key === k); if (!L || L.fixed) return;
+      const t = this.getAttribute("transform").match(/translate\(([-\d.]+),([-\d.]+)\)/); L.g.node().appendChild(this); d3.select(this).attr("transform", `translate(${+t[1]},${+t[2] + LX[k]})`); });
+    const guideXY = [[2.2, 1.4], [11.8, 1.4], [11.8, 8.6], [2.2, 8.6]];
+    const setF = f => { this.f = f = Math.max(0, Math.min(1, f)); Object.keys(LX).forEach(k => { lift[k] = LA[k] + (LX[k] - LA[k]) * f; });
+      layers.forEach(l => { if (!l.fixed) l.g.attr("transform", `translate(0,${-lift[l.key]})`); });
+      guides.selectAll("line").each(function (d, i) { const [x, y] = guideXY[i], a = P(x, y, 0.5), b = P(x, y, 0.8); d3.select(this).attr("y1", a[1] - lift.sub + 6).attr("y2", b[1] - lift.lid); });
+      guides.attr("display", f < 0.15 ? "none" : null);
+      const dx = dieAt[0], dy = dieAt[1] - lift.die, ang = Math.atan2(dy - icy, dx - icx); lead.attr("d", `M${dx},${dy}L${icx + ir * Math.cos(ang)},${icy + ir * Math.sin(ang)}`);
+      d3.select("#chip-name").text(f > 0.5 ? "One H100 module, pulled apart" : "One H100 module, assembled");
+      d3.selectAll("#chip-view button").classed("on", d => (d[0] === "x") === (f > 0.5)); };
+    this.setF = setF; setF(this.f == null ? 1 : this.f);
+    const tweenF = to => { const f0 = this.f; d3.transition().duration(reduceMotion ? 0 : 900).ease(d3.easeCubicInOut).tween("f", () => t => setF(f0 + (to - f0) * t)); };
+    seg("chip-view", [["x", "Pulled apart"], ["a", "Assembled"]], "x", v => tweenF(v === "x" ? 1 : 0));
+    // drag up or down on the drawing to pull the layers apart or press them together
+    let f0 = 1, y0 = 0; svg.style("touch-action", "pan-x").call(d3.drag().filter(ev => !ev.target.closest(".pmark")).on("start", ev => { f0 = this.f; y0 = ev.y; }).on("drag", ev => setF(f0 + (y0 - ev.y) / 260)));
   },
 };
 
@@ -625,6 +699,7 @@ const F3 = {
       korea: ["Korea AI Basic Act.", `Obligations for models trained above ${sup(1e26)} operations, from January 2026.`],
       china: ["China's generative AI measures.", `Apply to services offered in China; we count runs above ${sup(1e25)} operations from August 2023.`] };
     chartKeys("#f3-key", rs.map(r => [NUM[r.k], ...DESC[r.k]]));
+    linkKey("#f3", "#f3-key", n => this.ruleBox.style("filter", n != null ? "drop-shadow(0 0 3px rgba(173,23,89,.6))" : null).attr("stroke-opacity", n != null ? 0.9 : 0.45));
     if (dur) this.ruleBox.attr("opacity", 0).transition().duration(dur).attr("opacity", 1);
     d3.select('#f3-pick-name').text(R0.label);
     const L = D.runs.filter(r => r.c >= 1e25), k = L.filter(hit).length;
@@ -731,7 +806,7 @@ const F5A = {
     this.rows.append("rect").attr("class", "bar").attr("x", 0).attr("y", 5).attr("height", rh - 10).attr("rx", 2).attr("width", d => x(Math.min(16, d.lag))).attr("fill", d => d.o ? R(0.55) : pat).attr("stroke", d => d.o ? "none" : R(0.55));
     this.rows.append("text").attr("class", "bar-v").attr("x", d => x(Math.min(16, d.lag)) - 6).attr("y", rh / 2).attr("dy", "0.32em").attr("text-anchor", "end").style("fill", d => d.o ? "#fff" : R(0.75)).text(d => x(Math.min(16, d.lag)) > 30 ? d.lag.toFixed(0) : "");
     this.rows.append("text").attr("class", "lab-xs").attr("x", d => x(Math.min(16, d.lag)) + 6).attr("y", rh / 2).attr("dy", "0.32em").html(d => d.o ? (narrow ? "" : d.o.name.replace(/ \((\w+ \d{4})\)/, "")) : `<tspan fill="#8a8279">not yet matched</tspan>`);
-    this.rows.on("mousemove", (ev, d) => { this.rows.attr("opacity", q => q === d ? 1 : 0.35); showTip(ev, `<b>${d.c.name}</b> · ${d.c.org}<div class="t-muted">New closed-model record, ${mdate(d.c.dt)}: ECI ${d.c.eci.toFixed(1)}</div>${d.o ? trow("First open model to match", d.o.name + " · " + d.o.org) + trow("Matched", mdate(d.o.dt)) + trow("Wait", d.lag.toFixed(1) + " months") : `<div class="t-muted">Not matched yet, ${d.lag.toFixed(1)} months on</div>`}`); }).on("mouseleave", () => { this.rows.attr("opacity", 1); hideTip(); });
+    this.rows.on("mousemove", (ev, d) => { this.rows.attr("opacity", q => q === d ? 1 : 0.35).style("filter", q => q === d ? "drop-shadow(0 0 2.5px rgba(173,23,89,.55))" : null); showTip(ev, `<b>${d.c.name}</b> · ${d.c.org}<div class="t-muted">New closed-model record, ${mdate(d.c.dt)}: ECI ${d.c.eci.toFixed(1)}</div>${d.o ? trow("First open model to match", d.o.name + " · " + d.o.org) + trow("Matched", mdate(d.o.dt)) + trow("Wait", d.lag.toFixed(1) + " months") : `<div class="t-muted">Not matched yet, ${d.lag.toFixed(1)} months on</div>`}`); }).on("mouseleave", () => { this.rows.attr("opacity", 1).style("filter", null); hideTip(); });
     this.layout(false);
   },
   layout(anim) {
@@ -759,11 +834,12 @@ const F5 = {
     const gb = svg.append("g").attr("transform", `translate(${lw},22)`), self = this;
     gb.append("text").attr("class", "ax").attr("x", w + 6).attr("y", -8).text(narrow ? "Med." : "Median");
     this.brow = gb.selectAll("g.r").data(this.rows).join("g").attr("class", "r");
+    const vcol = gb.append("rect").attr("y", -4).attr("height", this.rows.length * rh + 8).attr("width", Math.max(2, cw)).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1).attr("opacity", 0).style("pointer-events", "none"); this.vcol = vcol;
     this.brow.append("text").attr("class", "lab-xs").attr("x", -8).attr("y", rh / 2).attr("dy", "0.32em").attr("text-anchor", "end").style("font-size", narrow ? "10px" : null).text(r => { const L = narrow ? 17 : 30; return r.benchmark.length > L ? r.benchmark.slice(0, L - 1) + "…" : r.benchmark; });
     this.brow.each(function (r) { const s = new Map((D.bench_series[r.benchmark] || []).map(([d, v]) => [d.slice(0, 7), v]));
       d3.select(this).selectAll("rect.c").data(self.mon).join("rect").attr("class", "c").attr("x", (mm, j) => j * cw).attr("y", 0.7).attr("width", cw + 0.3).attr("height", rh - 1.4).attr("fill", mm => self.col(s.has(mm) ? s.get(mm) : null))
-        .on("mousemove", (ev, mm) => { self.brow.attr("opacity", q => q === r ? 1 : 0.45); showTip(ev, `<b>${r.benchmark}</b>${trow(mdate(new Date(mm + "-15")), s.has(mm) ? (s.get(mm) <= 0.05 ? "open models level" : s.get(mm).toFixed(1) + " months behind") : "no data")}${trow("Median since 2025", r.median_lag.toFixed(1) + " months")}${trow("Released", r.released)}${trow("Models tested", `${r.n_open} open · ${r.n_closed} closed`)}`); })
-        .on("mouseleave", () => { self.brow.attr("opacity", 1); hideTip(); }); });
+        .on("mousemove", (ev, mm) => { self.brow.attr("opacity", q => q === r ? 1 : 0.45); self.vcol.attr("x", self.mon.indexOf(mm) * cw).attr("opacity", 0.8); showTip(ev, `<b>${r.benchmark}</b>${trow(mdate(new Date(mm + "-15")), s.has(mm) ? (s.get(mm) <= 0.05 ? "open models level" : s.get(mm).toFixed(1) + " months behind") : "no data")}${trow("Median since 2025", r.median_lag.toFixed(1) + " months")}${trow("Released", r.released)}${trow("Models tested", `${r.n_open} open · ${r.n_closed} closed`)}`); })
+        .on("mouseleave", () => { self.brow.attr("opacity", 1); self.vcol.attr("opacity", 0); hideTip(); }); });
     this.brow.append("text").attr("class", "ax").attr("x", w + 8).attr("y", rh / 2).attr("dy", "0.32em").text(r => r.median_lag.toFixed(1));
     this.mon.forEach((mm, j) => { if (mm.endsWith("-01")) gb.append("text").attr("class", "ax").attr("x", j * cw).attr("y", this.rows.length * rh + 18).text(mm.slice(0, 4)); });
     this.rh = rh; this.sortRows(false);
@@ -795,8 +871,8 @@ const F6 = {
       g.append("circle").attr("cx", R0).attr("cy", R0).attr("r", R0 + 3).attr("fill", "#f6f3ef").attr("stroke", G1);
       const leaf = g.selectAll("g").data(root.leaves()).join("g").attr("transform", d => `translate(${d.x},${d.y})`);
       leaf.append("circle").attr("r", d => d.r).attr("fill", F6C[gi]).attr("stroke", "#fff").attr("stroke-width", 1).style("cursor", "pointer")
-        .on("mousemove", (ev, d) => { d3.select(ev.currentTarget).attr("stroke", INK).attr("stroke-width", 2); showTip(ev, `<b>${d.data.provider}</b>${trow("Endpoints serving Chinese models", d.data.n)}${trow("Headquarters", d.data.hq || "not listed")}${d.data.dcs && d.data.dcs.length ? trow("Data centres listed", d.data.dcs.slice(0, 5).join(", ")) : ""}`); })
-        .on("mouseleave", ev => { d3.select(ev.currentTarget).attr("stroke", "#fff").attr("stroke-width", 1); hideTip(); });
+        .on("mousemove", (ev, d) => { d3.select(ev.currentTarget).attr("stroke", INK).attr("stroke-width", 2).style("filter", "drop-shadow(0 0 3px rgba(173,23,89,.6))"); showTip(ev, `<b>${d.data.provider}</b>${trow("Endpoints serving Chinese models", d.data.n)}${trow("Headquarters", d.data.hq || "not listed")}${d.data.dcs && d.data.dcs.length ? trow("Data centres listed", d.data.dcs.slice(0, 5).join(", ")) : ""}`); })
+        .on("mouseleave", ev => { d3.select(ev.currentTarget).attr("stroke", "#fff").attr("stroke-width", 1).style("filter", null); hideTip(); });
       const fits = d => d.r >= 20 && d.data.provider.length * 6.3 < 2 * d.r - 10, ink = gi === 0 ? "#fff" : INK;
       leaf.filter(fits).append("text").attr("class", "pk-l").attr("text-anchor", "middle").attr("dy", "-0.1em").style("fill", ink).text(d => d.data.provider);
       leaf.filter(fits).append("text").attr("class", "pk-n").attr("text-anchor", "middle").attr("dy", "1.15em").style("fill", ink).text(d => d.data.n);
@@ -865,15 +941,25 @@ const F7 = {
 
 /* ---------------- numbered markers on charts, keyed to a list beneath, in the style of the illustrations ---------------- */
 function chartMark(g, x, y, bx, by, n = 1) {
-  const q = g.append("g").style("pointer-events", "none");
+  const q = g.append("g").attr("class", "cmark").attr("data-n", n).style("cursor", "pointer");
   q.append("line").attr("x1", x).attr("y1", y).attr("x2", bx).attr("y2", by).attr("stroke", "#8a8279").attr("stroke-width", 0.9);
   q.append("circle").attr("cx", x).attr("cy", y).attr("r", 3).attr("fill", INK).attr("stroke", "#fff").attr("stroke-width", 1.2);
   const bw = String(n).length > 1 ? String(n).length * 7 + 12 : 21; q.append("rect").attr("x", bx - bw / 2).attr("y", by - 10.5).attr("width", bw).attr("height", 21).attr("rx", 10.5).attr("fill", INK).attr("stroke", "#fff").attr("stroke-width", 2);
   q.append("text").attr("class", "pmark-t").attr("x", bx).attr("y", by).attr("dy", "0.35em").attr("text-anchor", "middle").text(n);
   return q;
 }
-const chartKey = (sel, head, body, n = 1) => d3.select(sel).html(`<li><span class="pk-n">${n}</span><span><b>${head}</b> ${body}</span></li>`);
-const chartKeys = (sel, items) => d3.select(sel).html(items.map(([n, head, body]) => `<li><span class="pk-n">${n}</span><span><b>${head}</b> ${body}</span></li>`).join(""));
+const chartKey = (sel, head, body, n = 1) => d3.select(sel).html(`<li data-n="${n}"><span class="pk-n">${n}</span><span><b>${head}</b> ${body}</span></li>`);
+const chartKeys = (sel, items) => d3.select(sel).html(items.map(([n, head, body]) => `<li data-n="${n}"><span class="pk-n">${n}</span><span><b>${head}</b> ${body}</span></li>`).join(""));
+// pair a chart's numbered markers with its key, exactly as the illustrations do; onFocus(n) lets the chart highlight what the entry refers to
+function linkKey(svgSel, listSel, onFocus = () => {}) {
+  const marks = d3.select(svgSel).selectAll(".cmark"), li = d3.select(listSel).selectAll("li");
+  const covers = (mn, n) => mn === n || (String(mn).includes("–") && n != null);
+  const set = n => { marks.attr("opacity", function () { return n == null || covers(this.getAttribute("data-n"), n) || covers(n, this.getAttribute("data-n")) ? 1 : 0.25; });
+    li.classed("on", function () { const k = this.getAttribute("data-n"); return n != null && (k === String(n) || String(n).includes("–")); }).classed("dim", function () { const k = this.getAttribute("data-n"); return n != null && !(k === String(n) || String(n).includes("–")); });
+    onFocus(n); };
+  marks.on("mouseenter", function () { set(this.getAttribute("data-n")); }).on("mouseleave", () => set(null));
+  li.style("cursor", "default").on("mouseenter", function () { set(this.getAttribute("data-n")); }).on("mouseleave", () => set(null));
+}
 
 /* ---------------- idle loops: a figure animates back and forth while it is on screen and nobody is using it ---------------- */
 function idleLoop(sel, tick, every = 30) {
@@ -892,8 +978,14 @@ function loops() {
   idleLoop("#f1-wrap", e => { if (!F1.timer && F1.mon) F1.set(pingpong(e / 226 + F1.mon.length - 1, F1.mon.length - 1)); });
   idleLoop("#sat-wrap", e => SAT.setFrac && SAT.setFrac(0.5 - 0.38 * Math.cos(e / 1913 + Math.PI / 2)));
   const cycle = (o, per) => e => { if (!o.set || !o.keys) return; const k = Math.floor(pingpong(e / per, o.keys.length - 1) + 0.5); if (k !== o.cur) { o.cur = k; o.set(o.keys[k]); } };
-  idleLoop("#cluster-wrap", cycle(CLU, 1478), 100); idleLoop("#chip-wrap", cycle(CHIP, 1478), 100);
+  idleLoop("#cluster-wrap", e => { if (CLU.mode !== "campus") cycle(CLU, 1478)(e); }, 100);
+  idleLoop("#chip-wrap", e => { if (CHIP.setF) CHIP.setF(0.5 + 0.5 * Math.cos(e / 2200)); }, 40);
   idleLoop("#f2-wrap", e => { if (F2.hd) { const a = +new Date(2024, 3, 1), f = 0.5 + 0.5 * Math.cos(e / 2609); F2.count(new Date(a + (+NOW - a) * f)); } }, 60);
+  const stepper = (sel, per, fn) => { let last = -1; idleLoop(sel, e => { const k = Math.floor(e / per); if (k !== last) { last = k; fn(k); } }, 200); };
+  stepper("#f3-wrap", 2600, k => { if (!F3.g) return; const r = F3R[(F3R.findIndex(q => q.k === F3.sel) + 1) % F3R.length]; F3.sel = r.k; d3.selectAll("#f3-pick button").classed("on", d => d[0] === r.k); F3.focus(true); });
+  stepper("#f5a-wrap", 3600, k => { if (!F5A.layout) return; F5A.order = F5A.order === "date" ? "lag" : "date"; d3.selectAll("#f5a-sort button").classed("on", d => d[0] === F5A.order); F5A.layout(true); });
+  stepper("#f5-wrap", 3600, k => { if (!F5.sortRows) return; const o = ["median", "released", "latest"], n = o[(o.indexOf(F5.sort) + 1) % 3]; F5.sort = n; d3.selectAll("#f5-sort button").classed("on", d => d[0] === n); F5.sortRows(true); });
+  stepper("#f7-wrap", 3200, k => { if (!F7.update) return; F7.when = F7.when === "now" ? "y2024" : "now"; d3.selectAll("#f7-t button").classed("on", d => d[0] === F7.when); F7.update(true); });
   idleLoop("#f4-wrap", e => { if (F4.move) F4.move(10 ** (24.7 + 2.3 * (0.5 - 0.5 * Math.cos(e / 2261 + 1.7)))); }, 60);
 }
 

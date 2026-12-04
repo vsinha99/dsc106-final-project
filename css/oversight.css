@@ -281,3 +281,19 @@ main figure figcaption sup { top: -.45em; } main figure figcaption sub { top: .2
 /* v22: Figure 1's divider knob matches the slider handles in Figures 5 and 9 */
 .sat-handle b { width: 30px !important; height: 30px !important; left: -15px !important; margin-top: -15px !important; background: none !important; box-shadow: none !important; border-radius: 50%; filter: drop-shadow(0 1px 4px rgba(0,0,0,.35)); }
 .sat-handle b svg { width: 30px !important; height: 30px !important; }
+
+/* v23: coolant and power flowing in the cluster drawing */
+@keyframes flowdash { to { stroke-dashoffset: -24; } }
+#cluster .flow { stroke-dasharray: 6 6; animation: flowdash 1.1s linear infinite; }
+#cluster .flow-p { stroke: #ad1759 !important; stroke-opacity: .55; stroke-width: 1.2 !important; animation-duration: .8s; }
+@media (prefers-reduced-motion: reduce) { #cluster .flow { animation: none; } }
+#chip { cursor: ns-resize; }
+
+
+/* v27: chart keys sit like the illustrations' keys: a single entry runs the full width */
+
+/* v28: on data charts the numbered key reads as one more line of the legend: same type, size and colour */
+#f2-key, #f3-key { columns: auto; margin: 2px 0 0 !important; font-size: 13px; }
+#f2-key li, #f3-key li { font-size: 13px; line-height: 20px; color: #5f6368; padding: 2px 0; gap: 7px; align-items: baseline; }
+#f2-key li b, #f3-key li b { font-weight: 500; color: #3c4043; }
+#f2-key .pk-n, #f3-key .pk-n { width: 15px; height: 15px; line-height: 15px; font-size: 9.5px; top: -1px; }
