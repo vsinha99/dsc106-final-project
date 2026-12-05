@@ -480,3 +480,6 @@ svg text.sat-sc { font-size: 11.5px; font-weight: 500; fill: #3c4043; }
 @media (prefers-reduced-motion: reduce) { #hero-map .pop, #hero-map .fan, #hero-map .led, #hero-map .pflow, #hero-map .steam { animation: none; } }
 #hero-map .dflow { stroke-dasharray: 2 6; animation: flowdash .7s linear infinite reverse; }
 @media (prefers-reduced-motion: reduce) { #hero-map .dflow { animation: none; } }
+#hero-map .hoist { animation: heroHoist 5s ease-in-out infinite; }
+@keyframes heroHoist { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-22px); } }
+@media (prefers-reduced-motion: reduce) { #hero-map .hoist { animation: none; } #hero-map animateMotion { display: none; } }

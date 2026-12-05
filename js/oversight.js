@@ -117,7 +117,7 @@ function hero() {
       line(g, [mx, my, 0], [mx, my, top], C.ink, 2.2); for (let k = 0; k < 9; k++) line(g, [mx - 0.25, my, k + 0.3], [mx + 0.25, my, k + 0.8], C.ink, 0.6);
       line(g, [mx, my - 3, top], [mx, my + jib, top], C.ink, 1.6); line(g, [mx, my, top + 1.6], [mx, my + jib * 0.7, top], C.ink, 0.6); line(g, [mx, my, top + 1.6], [mx, my - 3, top], C.ink, 0.6);
       box(g, mx - 0.4, my - 3.4, top - 0.9, 0.8, 0.9, 0.8, { top: "#8a8279", left: "#6b645c", right: "#55504a" });
-      line(g, [mx, my + 6.5, top], [mx, my + 6.5, 4.2], C.ink, 0.6); box(g, mx - 0.6, my + 6.1, 3.6, 1.2, 0.8, 0.6, { top: R(0.4), left: R(0.6), right: R(0.75) });
+      const hk = g.append("g").attr("class", "hoist"); line(hk, [mx, my + 6.5, top], [mx, my + 6.5, 4.2], C.ink, 0.6); box(hk, mx - 0.6, my + 6.1, 3.6, 1.2, 0.8, 0.6, { top: R(0.4), left: R(0.6), right: R(0.75) });
       const [bx, by] = P(mx, my - 3, top + 0.2); g.append("circle").attr("cx", bx).attr("cy", by).attr("r", 2).attr("fill", R(0.62)).attr("class", "led"); }); }
   // cooling towers
   [[5.5, 30.5], [10, 30.5], [5.5, 35], [10, 35]].forEach(([x, y], i) => add(x + y + 1, g => { const [cx, cy] = P(x, y, 0), r = 14, h = 26;
@@ -139,8 +139,8 @@ function hero() {
   // transmission towers bringing power in from beyond the site, with current running along the lines
   add(200, g => { const tw = [[52, 33], [60, 30.5], [68, 28]], tops = tw.map(([x, y]) => { const b = P(x, y, 0), t = P(x, y, 7), arm = P(x, y, 6);
       g.append("path").attr("d", `M${b[0] - 5},${b[1]}L${t[0]},${t[1]}L${b[0] + 5},${b[1]}M${b[0] - 3.2},${b[1] - 18}L${b[0] + 3.2},${b[1] - 18}M${b[0] - 4},${b[1] - 9}L${b[0] + 4},${b[1] - 9}`).attr("stroke", "#6b645c").attr("stroke-width", 1.1).attr("fill", "none");
-      g.append("path").attr("d", `M${arm[0] - 10},${arm[1]}H${arm[0] + 10}`).attr("stroke", "#6b645c").attr("stroke-width", 1.4); return arm; });
-    tops.slice(0, -1).forEach((a1, i) => { const b1 = tops[i + 1]; [-9, 9].forEach(dx => { const d = `M${a1[0] + dx},${a1[1]}Q${(a1[0] + b1[0]) / 2 + dx},${(a1[1] + b1[1]) / 2 + 8} ${b1[0] + dx},${b1[1]}`;
+      g.append("path").attr("d", `M${arm[0] - 10},${arm[1]}H${arm[0] + 10}`).attr("stroke", "#6b645c").attr("stroke-width", 1.4); g.append("circle").attr("cx", t[0]).attr("cy", t[1] - 1).attr("r", 1.8).attr("fill", R(0.62)).attr("class", "led").style("animation-delay", `${-x * 0.07}s`); return arm; });
+    tops.slice(0, -1).forEach((b1, i) => { const a1 = tops[i + 1]; [-9, 9].forEach(dx => { const d = `M${a1[0] + dx},${a1[1]}Q${(a1[0] + b1[0]) / 2 + dx},${(a1[1] + b1[1]) / 2 + 8} ${b1[0] + dx},${b1[1]}`;
       g.append("path").attr("d", d).attr("stroke", "#a39a8f").attr("stroke-width", 0.9).attr("fill", "none"); g.append("path").attr("d", d).attr("class", "pflow").attr("stroke", R(0.62)).attr("stroke-width", 1.2).attr("fill", "none"); }); });
     const s0 = P(50, 33, 3.2); [-9, 9].forEach(dx => { const d = `M${tops[0][0] + dx},${tops[0][1]}Q${(tops[0][0] + s0[0]) / 2 + dx},${(tops[0][1] + s0[1]) / 2 + 6} ${s0[0] + dx * 0.4},${s0[1]}`;
       g.append("path").attr("d", d).attr("stroke", "#a39a8f").attr("stroke-width", 0.9).attr("fill", "none"); g.append("path").attr("d", d).attr("class", "pflow").attr("stroke", R(0.62)).attr("stroke-width", 1.2).attr("fill", "none"); }); });
@@ -156,17 +156,29 @@ function hero() {
   items.sort((a1, b1) => a1.k - b1.k).forEach((it, i) => { const g = root.append("g").attr("class", "pop").style("animation-delay", `${Math.min(1400, it.k * 14)}ms`); it.draw(g); });
   // frame the drawing tightly so it fills its card
   const bb = root.node().getBBox(); svg.attr("viewBox", `${bb.x - 8} ${bb.y - 16} ${bb.width + 16} ${bb.height + 26}`);
-  // traffic on the front roads: lorries and cars driving the ring road, drawn last so they pass in front of the site
-  { const route = `M${pp(3, 38.2, 0)}L${pp(54.2, 38.2, 0)}L${pp(54.2, 3, 0)}`, dx = s * 0.866, dy = s * 0.5;
-    const veh = (len, col, dur, delay) => { const g = root.append("g");
-      const l = len, w = 0.9, h = 0.8, q = (x, y, z) => [(x - y) * dx, (x + y) * dy - z * s].join(",");
-      g.append("path").attr("d", `M${q(-l / 2, w / 2, 0)}L${q(l / 2, w / 2, 0)}L${q(l / 2, w / 2, h)}L${q(-l / 2, w / 2, h)}Z`).attr("fill", d3.color(col).darker(0.6));
-      g.append("path").attr("d", `M${q(l / 2, -w / 2, 0)}L${q(l / 2, w / 2, 0)}L${q(l / 2, w / 2, h)}L${q(l / 2, -w / 2, h)}Z`).attr("fill", d3.color(col).darker(1));
+  // an access road comes in from a highway off the east edge; lorries run to the hall under construction, cars turn into the car park
+  { const dx = s * 0.866, dy = s * 0.5, q = (x, y, z) => [(x - y) * dx, (x + y) * dy - z * s].join(",");
+    root.insert("path", ":first-child").attr("d", `M${pp(56, 26.2, 0)}L${pp(70, 26.2, 0)}`).attr("stroke", "#e7e1d8").attr("stroke-width", 7).attr("stroke-linecap", "round");
+    root.insert("path", ":first-child").attr("d", `M${pp(70, 10, 0)}L${pp(70, 44, 0)}`).attr("stroke", "#e7e1d8").attr("stroke-width", 9).attr("stroke-linecap", "round");
+    const routes = {
+      build: `M${pp(70, 8, 0)}L${pp(70, 26.2, 0)}L${pp(54.6, 26.2, 0)}L${pp(54.6, 24.8, 0)}L${pp(54.6, 26.2, 0)}L${pp(70, 26.2, 0)}L${pp(70, 46, 0)}`,
+      park: `M${pp(70, 44, 0)}L${pp(70, 26.2, 0)}L${pp(44.6, 26.2, 0)}L${pp(44.6, 32.5, 0)}L${pp(42.4, 32.5, 0)}`,
+      road: `M${pp(70, 6, 0)}L${pp(70, 46, 0)}`, road2: `M${pp(70, 46, 0)}L${pp(70, 6, 0)}` };
+    const veh = (len, col, route, dur, delay, fade) => { const g = root.append("g"), l = len, w = 0.9, h = len > 2 ? 1.0 : 0.6;
+      g.append("path").attr("d", `M${q(-l / 2, w / 2, 0)}L${q(l / 2, w / 2, 0)}L${q(l / 2, w / 2, h)}L${q(-l / 2, w / 2, h)}Z`).attr("fill", d3.color(col).darker(0.5));
+      g.append("path").attr("d", `M${q(l / 2, -w / 2, 0)}L${q(l / 2, w / 2, 0)}L${q(l / 2, w / 2, h)}L${q(l / 2, -w / 2, h)}Z`).attr("fill", d3.color(col).darker(0.9));
       g.append("path").attr("d", `M${q(-l / 2, -w / 2, h)}L${q(l / 2, -w / 2, h)}L${q(l / 2, w / 2, h)}L${q(-l / 2, w / 2, h)}Z`).attr("fill", col);
-      g.append("animateMotion").attr("dur", dur + "s").attr("begin", -delay + "s").attr("repeatCount", "indefinite").attr("path", route).attr("rotate", "0"); };
-    veh(2.4, "#f3eee7", 16, 0); veh(1.3, "#121317", 11, 3); veh(1.3, R(0.55), 12.5, 7.5); veh(2.4, "#f3eee7", 16, 9); }
-  // data leaving the site: pulses along the fibre route out of the far corner
-  { const d = `M${pp(16.8, 2, 0.02)}L${pp(16.8, -4, 0.02)}`; root.append("path").attr("d", d).attr("stroke", "#6b645c").attr("stroke-width", 1.2).attr("fill", "none"); root.append("path").attr("d", d).attr("class", "dflow").attr("stroke", "#121317").attr("stroke-width", 1.6).attr("fill", "none"); }
+      g.append("animateMotion").attr("dur", dur + "s").attr("begin", -delay + "s").attr("repeatCount", "indefinite").attr("path", routes[route]).attr("rotate", "0").attr("calcMode", "linear");
+      if (fade) g.append("animate").attr("attributeName", "opacity").attr("values", "0;1;1;1;0").attr("keyTimes", "0;0.06;0.5;0.94;1").attr("dur", dur + "s").attr("begin", -delay + "s").attr("repeatCount", "indefinite"); };
+    veh(2.6, "#f3eee7", "build", 14, 0, true); veh(2.6, "#e4ddd3", "build", 14, 7, true);
+    veh(1.3, "#121317", "park", 9, 2, true); veh(1.3, R(0.55), "park", 9, 6.5, true);
+    veh(1.3, "#ffffff", "road", 6, 1, true); veh(2.6, "#cfc5b9", "road2", 7.5, 3, true); veh(1.3, "#6b645c", "road2", 6.5, 5.5, true); }
+  // cloud shadows drift slowly across the campus
+  { const defs = svg.select("defs"), cl = defs.append("clipPath").attr("id", "hero-clip"); cl.append("path").attr("d", poly([[0, 0, 0], [56, 0, 0], [56, 40, 0], [0, 40, 0]]));
+    const rg = defs.append("radialGradient").attr("id", "hero-cloud"); rg.append("stop").attr("offset", 0).attr("stop-color", "#45403a").attr("stop-opacity", 0.16); rg.append("stop").attr("offset", 1).attr("stop-color", "#45403a").attr("stop-opacity", 0);
+    const sh = root.append("g").attr("clip-path", "url(#hero-clip)").style("pointer-events", "none");
+    [[-160, 40, 150, 70, 26], [-320, 200, 190, 85, 34], [-60, 300, 130, 60, 30]].forEach(([x0, y0, rx, ry, dur], i) => { const e = sh.append("ellipse").attr("cx", 0).attr("cy", 0).attr("rx", rx).attr("ry", ry).attr("fill", "url(#hero-cloud)");
+      e.append("animateTransform").attr("attributeName", "transform").attr("type", "translate").attr("values", `${x0},${y0}; ${x0 + 900},${y0 + 120}`).attr("dur", dur + "s").attr("begin", -(i * dur / 3) + "s").attr("repeatCount", "indefinite"); }); }
 }
 
 /* ---------------- rules over time ---------------- */
