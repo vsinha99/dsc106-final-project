@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frontier AI compute is outgrowing government oversight</title>
 <meta name="description" content="Since the end of 2023 the world's AI compute has grown more than twentyfold. Using Epoch AI's chip-import, data-centre and model data, we measure how much of it any binding government rule reaches, and how quickly the capabilities it produces move beyond those rules.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%275%27 y=%2718%27 width=%275%27 height=%279%27 rx=%271%27 fill=%27%23fca50a%27/%3E%3Crect x=%2713%27 y=%2711%27 width=%275%27 height=%2716%27 rx=%271%27 fill=%27%23dd513a%27/%3E%3Crect x=%2721%27 y=%275%27 width=%275%27 height=%2722%27 rx=%271%27 fill=%27%23450a69%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cg stroke=%27%23121317%27 stroke-width=%272.2%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4%27/%3E%3C/g%3E%3Crect x=%276%27 y=%276%27 width=%2720%27 height=%2720%27 rx=%274%27 fill=%27%23121317%27/%3E%3Crect x=%2711%27 y=%2711%27 width=%2710%27 height=%2710%27 rx=%272%27 fill=%27%23e13342%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap">
 <link rel="stylesheet" href="css/p3.css?v=16">
-<link rel="stylesheet" href="css/oversight.css?v=136">
+<link rel="stylesheet" href="css/oversight.css?v=191">
 </head>
 <body>
 <div class="topbar"><span class="brand"><b>DSC 106</b> Final Project</span><div class="seg view-seg" id="view-toggle" role="group" aria-label="Reading mode"></div></div>
@@ -37,19 +37,27 @@
   <p>The build-out is easiest to see from above. Most of the sites that now hold frontier AI compute were farmland, scrubland or industrial parks a few years ago, and archived satellite imagery shows how fast they rise. The Stargate campus at Abilene, Texas, which OpenAI uses and Oracle operates, was open scrubland in early 2023; by late 2026 it held about a million H100-equivalents, the computing power of a million Nvidia H100 chips and more than all the AI compute in the world at the end of 2023. Drag the divider to compare, or switch to the campus Amazon runs for Anthropic at New Carlisle, Indiana.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 1</p>
-    <div class="fig-toolbar"><span class="rp-date" id="sat-name"></span><div class="seg" id="sat-site" role="group" aria-label="Site"></div></div>
-    <div class="sat" id="sat-wrap" role="img" aria-label="Satellite imagery of a data centre site before construction and today, with a draggable divider"></div>
-    <div class="chart" id="sat-foot"></div>
-    <figcaption><b>Figure 1.</b> The same ground before construction (left) and in November 2026 (right). Drag the divider. Imagery: Esri World Imagery Wayback; sources Maxar, Earthstar Geographics.</figcaption>
+    <div class="fig-toolbar rp-bar"><button class="play" id="sat-play" aria-label="Play"></button><span class="rp-date" id="sat-date"></span></div>
+    <div class="sat-lay">
+      <div class="sat-main"><div class="sat" id="sat-wrap" role="img" aria-label="Satellite imagery of a data centre site in 2021 and today, with a draggable divider"></div><div class="chart" id="sat-foot"></div></div>
+      <div class="sat-side" id="sat-side" role="group" aria-label="Choose a site"></div>
+    </div>
+    <figcaption><b>Figure 1.</b> Six of the largest frontier AI sites: the ground in 2021 (left of the line) and the latest image (right). Drag the line, or pick a site from the previews beneath; the line sweeps across to reveal what was built. Press play to tour all six. Imagery: Esri World Imagery Wayback; sources Maxar, Earthstar Geographics.</figcaption>
   </figure>
   <p>Abilene is one of many. The world held about 1.2 million H100-equivalents of AI computing power at the end of 2023 and 27.4 million by mid-2026, 72% of it in the United States. Epoch's satellite survey places 44% of that total in 99 facilities. The distribution is steep. Fourteen sites, twelve in the United States and two in Malaysia, could each train a model the size of GPT-6 Astra, the largest published run at 9.4&times;10<sup>26</sup> operations, within 100 days. Epoch's analysis of AI supercomputers finds the same pattern from a different source: the performance of the leading systems has grown about 2.5 times a year, and private companies now own about 80% of the total<a class="cite" href="#r16">16</a>. In the map below, shading shows where computing power concentrates and each circle is one data centre, sized by its computing power. Press play to watch the build-out from January 2023, or drag across the bars beneath the map, which show the capacity added each month. Hover a site, or a company in the share bar beneath the map, to pick out that company's sites.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 2</p>
-    <div class="fig-toolbar"><button class="play" id="f1-play" aria-label="Play"></button><span class="rp-date" id="f1-date"></span><div class="seg" id="f1-view" role="group" aria-label="Map view"></div></div>
-    <div class="fig-stage chart" id="f1-wrap"><svg id="f1" role="img" aria-label="Map of frontier AI data centres, shaded by concentration of computing power, with each facility as a circle sized by computing power"></svg></div>
-    <div class="chart rp-tl"><svg id="f1-tl" role="slider" aria-label="Share of computing power by company, and capacity added each month; drag to choose a month"></svg></div>
+    <div class="fig-toolbar"><span class="rp-date" id="f1-date"></span><span class="rp-share" id="f1-share"></span></div>
+    <div class="ex-controls">
+      <div class="ex-ctl"><span class="ctl-lab">Date</span><div class="seg" id="f1-when" role="group" aria-label="Date"></div></div>
+      <div class="ex-ctl"><span class="ctl-lab">Counting</span><div class="crit-row" id="f1-crit" role="group" aria-label="Which data centres count"></div></div>
+      <div class="ex-ctl"><span class="ctl-lab">County</span><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><input id="f1-search" type="search" placeholder="Find a county" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="f1-sugg"><ul class="srch-list" id="f1-sugg" role="listbox"></ul></div></div>
+    </div>
+    <div class="ex-zoombar" id="f1-zoombar"><button id="f1-back" class="ex-back">← Whole country</button><span id="f1-state"></span></div>
+    <div class="fig-stage" id="f1-wrap"><svg id="f1" role="img" aria-label="US counties shaded by the frontier AI computing power within 300 km, with each data centre as a square and the ten largest numbered"></svg></div>
     <div class="legend" id="f1-legend"></div>
-    <figcaption><b>Figure 2.</b> Computing power in Epoch's Frontier Data Centers hub in the selected month. The shaded surface and its contour lines show where it concentrates; each circle is one data centre, sized by computing power, with a heavier outline above the former US reporting threshold of 10<sup>20</sup> operations per second (explained in the next section) and filled black while it was reporting to a government. Beneath the map: each company's share of the total, and the capacity added in each month.</figcaption>
+    <ol class="parts" id="f1-key"></ol>
+    <figcaption><b>Figure 2.</b> Every county in the lower 48, shaded by the computing power of the frontier data centres in Epoch's Frontier Data Centers hub near it, each data centre weighted down with distance so that its weight halves about every 240 km (pale: least; dark: most). The steps are fixed at November 2026, so earlier dates read paler. Squares mark the data centres, filled black while reporting to a government; numbers mark the ten largest, named beneath. Choose a date, or switch off a group of data centres to see what is left: turning off those above the former US threshold that do not report shows how much a government can still see. Click a state to zoom in; search for any county.</figcaption>
   </figure>
 </section>
 
@@ -59,6 +67,7 @@
   <p>For one year the United States had a legal basis for this kind of visibility. Executive Order 14110 required companies to report any computing cluster above 10<sup>20</sup> operations per second and any training run above 10<sup>26</sup> operations to the Department of Commerce<a class="cite" href="#r1">1</a>, and Commerce proposed parallel know-your-customer rules for cloud providers<a class="cite" href="#r17">17</a>. The order was revoked on 20 January 2025<a class="cite" href="#r2">2</a>. Its successor, signed on 2 June 2026, offers developers an opt-in, thirty-day review before release and creates no reporting duty<a class="cite" href="#r3">3</a>. A separate rule issued in January 2025, the AI Diffusion Rule, would have controlled exports of advanced chips worldwide and of the weights of the most capable closed models; it was rescinded on 13 May 2025, two days before companies had to comply<a class="cite" href="#r21">21</a>. Elsewhere, the rules that now exist apply to models rather than to compute. The EU AI Act requires providers to notify the Commission of any model trained with more than 10<sup>25</sup> operations, a duty the AI Office could enforce only from 2 August 2026<a class="cite" href="#r4">4</a><a class="cite" href="#r14">14</a>; California's SB 53 and South Korea's AI Basic Act attach obligations at 10<sup>26</sup><a class="cite" href="#r5">5</a><a class="cite" href="#r6">6</a>.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 3</p>
+    <div class="fig-toolbar"><span class="rp-date">Rules on frontier compute and models, 2023 to 2027</span></div>
     <div class="fig-stage chart" id="timeline-wrap"><svg id="timeline" role="img" aria-label="Timeline of binding and voluntary rules on frontier AI compute and models, 2023 to 2027"></svg></div>
     <figcaption><b>Figure 3.</b> Rules that reach frontier compute or frontier models, shown over the period each applies. The hatched bar is voluntary. The appendix gives our coding of each instrument.</figcaption>
   </figure>
@@ -83,7 +92,7 @@
     <div class="fig-stage chart" id="f2-wrap"><svg id="f2" role="img" aria-label="Each facility above the former US threshold placed at the date it crossed, sized by computing power, over the total computing power above the threshold"></svg></div>
     <div class="legend" id="f2-legend"></div>
     <ol class="parts" id="f2-key"></ol>
-    <figcaption><b>Figure 5.</b> Above: the 65 facilities in Epoch's Frontier Data Centers hub that crossed the former US threshold of 10<sup>20</sup> operations per second by November 2026, each placed on the date it crossed and sized by its computing power; black circles crossed while the US reporting duty applied. Below, on the same time axis: the computing power in facilities above the threshold, in H100-equivalents, split into the part that reported to a government (black) and the part that did not (crimson wash). Drag the slider to move through time; hover the numbered marker, or its entry, to pick out the facilities that reported.</figcaption>
+    <figcaption><b>Figure 5.</b> Over a smoothed surface of where computing power crossed, the 65 facilities in Epoch's Frontier Data Centers hub that crossed the former US threshold of 10<sup>20</sup> operations per second by November 2026, each placed on the date it crossed and sized by its computing power; black circles crossed while the US reporting duty applied. Drag the slider to move through time; hover the numbered marker, or its entry, to pick out the facilities that reported.</figcaption>
   </figure>
 </section>
 
@@ -107,6 +116,7 @@
     <p>The arithmetic behind these counts starts with a single chip. One H100 performs about 989 trillion 16-bit operations per second. At the 40% utilisation typical of large training runs it delivers about 3.4&times;10<sup>21</sup> operations in 100 days, so a 10<sup>25</sup>-operation run needs about 2,900 of them working together, and a 10<sup>26</sup>-operation run about 29,000.</p>
   <figure class="fig fig-full photo">
     <p class="fig-k">Figure 7</p>
+    <div class="fig-toolbar"><span class="rp-date">Four Nvidia H100 accelerators</span></div>
     <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/NVIDIA_H100_%28%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan%29_004.png/1920px-NVIDIA_H100_%28%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan%29_004.png" alt="Four Nvidia H100 accelerator cards standing in a row" loading="lazy">
     <figcaption><b>Figure 7.</b> Four Nvidia H100 accelerators. Epoch measures AI computing power in H100-equivalents, the output of one of these chips; the largest facility in this article holds about 1.5 million. Photo: 极客湾 Geekerwan, <a href="https://commons.wikimedia.org/wiki/File:NVIDIA_H100_(%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan)_004.png">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>; cropped.</figcaption>
   </figure>
@@ -121,9 +131,9 @@
   <figure class="fig fig-full">
     <p class="fig-k">Figure 9</p>
     <div class="fig-toolbar"><span class="rp-date" id="f4-name"></span><div class="seg" id="f4-th" role="group" aria-label="Legal threshold"></div></div>
-    <div class="fig-stage chart" id="f4-wrap"><svg id="f4" role="img" aria-label="Five rows of dots, one per tracked facility, placed at the largest training run each could perform within 100 days, with legal thresholds marked"></svg></div>
+    <div class="fig-stage chart" id="f4-wrap"><svg id="f4" role="img" aria-label="Bar chart, one bar per quarter, of the facilities that could train a run beyond the selected legal threshold within 100 days, against all tracked facilities"></svg></div>
     <div class="legend" id="f4-legend"></div>
-    <figcaption><b>Figure 9.</b> Each tracked facility at five dates, placed at the largest training run it could perform within 100 days at 40% utilisation (log scale). The black line is a threshold you can drag left or right by its handle, starting at 10<sup>26</sup>; it snaps to the EU threshold of 10<sup>25</sup> and the former US, Californian and Korean threshold of 10<sup>26</sup>, which the buttons above jump to. Facilities beyond the line are shaded; the diamond is the largest run released by that date.</figcaption>
+    <figcaption><b>Figure 9.</b> Each quarter from January 2023 to November 2026, the tracked facilities that could perform a training run beyond a legal threshold within 100 days at 40% utilisation (solid), out of all facilities tracked at the time (solid and hatched). Switch between the EU threshold of 10<sup>25</sup> operations and the former US, Californian and Korean threshold of 10<sup>26</sup> with the buttons; hover a row for details.</figcaption>
   </figure>
 </section>
 
@@ -152,11 +162,13 @@
   <p>After release, open models are run by whichever companies choose to host them. Chinese open-weight models handled 69% of the tokens processed on OpenRouter, the largest public marketplace for model access, in one week of September 2026<a class="cite" href="#r13">13</a>. On 29 November 2026, 624 endpoints on OpenRouter served these models. Companies headquartered in the United States ran 391 of them and companies with Chinese parents ran 146. China's filing rules apply to services offered in China, and no US rule places duties on hosting open models, so none of these endpoints falls under a binding regime.</p>
   <figure class="fig fig-full photo">
     <p class="fig-k">Figure 12</p>
+    <div class="fig-toolbar"><span class="rp-date">Inside a data centre: rows of server racks</span></div>
     <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/CERN_Computer_Center_07.jpg/1920px-CERN_Computer_Center_07.jpg" alt="A long, brightly lit aisle between rows of server racks in CERN's computer centre" loading="lazy" style="object-position: 50% 50%">
     <figcaption><b>Figure 12.</b> Open-weight models run on ordinary servers like these, in commercial data centres wherever the hosting company chooses. Photo: Simon Waldherr, CERN's computer centre, <a href="https://commons.wikimedia.org/wiki/File:CERN_Computer_Center_07.jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; cropped.</figcaption>
   </figure>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 13</p>
+    <div class="fig-toolbar"><span class="rp-date">Who hosts Chinese open-weight models</span></div>
     <div class="fig-stage chart" id="f6-wrap"><svg id="f6" role="img" aria-label="Endpoints serving Chinese open-weight models on OpenRouter, by hosting company and its headquarters"></svg></div>
     <figcaption><b>Figure 13.</b> Every company serving a Chinese-developed open-weight model on OpenRouter on 29 November 2026, one circle each, sized by the number of endpoints it runs and grouped by where it is headquartered (OpenRouter's public provider records). Hover a circle for the company.</figcaption>
   </figure>
@@ -269,6 +281,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="vendor/d3.v7.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/oversight.js?v=136"></script>
+<script src="js/oversight.js?v=191"></script>
 </body>
 </html>

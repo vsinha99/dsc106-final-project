@@ -35,6 +35,10 @@ function gridY(g, y, w, ticks, fmt) { ticks.forEach(v => { g.append("line").attr
 function yearsX(g, x, h, from, to, every = 1) { d3.timeYear.range(from, to).forEach(d => { if (d.getFullYear() % every) return; g.append("line").attr("class", "tick").attr("x1", x(d)).attr("x2", x(d)).attr("y1", h).attr("y2", h + 5); g.append("text").attr("class", "ax").attr("x", x(d)).attr("y", h + 19).attr("text-anchor", "middle").text(d.getFullYear()); }); }
 // a short annotation: leader line from a point to a label
 function note(g, x0, y0, x1, y1, lines, cls = "ann", anchor = "start") { g.append("path").attr("class", "leader").attr("d", `M${x0},${y0}L${x1},${y1}`); const t = g.append("text").attr("class", cls).attr("x", x1 + (anchor === "start" ? 4 : anchor === "end" ? -4 : 0)).attr("y", y1).attr("text-anchor", anchor); lines.forEach((l, i) => t.append("tspan").attr("x", x1 + (anchor === "start" ? 4 : anchor === "end" ? -4 : 0)).attr("dy", i ? "1.25em" : "0.32em").html(l)); return t; }
+// axis titles, drawn the same way on every chart: x centred beneath the tick labels, y vertical to the left of the tick labels and centred on the axis (yAt = [x, top, bottom]); sentence case, units in brackets
+function axTitles(g, o) { if (o.x) g.append("text").attr("class", "axt").attr("x", o.xAt[0]).attr("y", o.xAt[1]).attr("text-anchor", "middle").text(o.x); if (o.y) g.append("text").attr("class", "axt").attr("transform", `translate(${o.yAt[0]},${(o.yAt[1] + o.yAt[2]) / 2}) rotate(-90)`).attr("text-anchor", "middle").attr("dy", "0.35em").text(o.y); }
+// titles that change with the reader's choices: a grey lead, then the live value
+const liveTitle = (sel, lead, val) => d3.select(sel).html(`<span class="t-lead">${lead}:</span> ${val}`);
 function seg(id, opts, cur, on) { const s = d3.select("#" + id); s.selectAll("button").data(opts).join("button").text(d => d[1]).classed("on", d => d[0] === cur).on("click", (e, d) => { s.selectAll("button").classed("on", x => x[0] === d[0]); on(d[0]); }); }
 function capAt(f, t) { const T = f._t || (f._t = f.t.map(p => [new Date(p[0] + "T00:00:00"), p[1], p[2] || 0])); let v = [0, 0]; for (const p of T) { if (p[0] <= t) v = [p[1], p[2]]; else break; } return v; }
 
@@ -48,47 +52,110 @@ function derive() {
 
 /* ---------------- header illustration: an isometric frontier data-centre campus ---------------- */
 function hero() {
-  const VW = 720, VH = 440, svg = d3.select("#hero-map").attr("viewBox", `0 0 ${VW} ${VH}`).attr("preserveAspectRatio", "xMidYMid meet"), s = 9.6, ox = 302, oy = 34;
-  const P = (x, y, z = 0) => [ox + (x - y) * s * 0.866, oy + (x + y) * s * 0.5 - z * s];
-  const poly = pts => "M" + pts.map(p => P(...p).join(",")).join("L") + "Z";
-  const C = { roof: "#fbf9f6", left: "#e2dbd1", right: "#c9bfb3", edge: "#c4bab0", ground: "#efebe6", gside: "#e1dad0", road: "#f9f7f4", tree: "#a69e93", treeHi: "#bdb5aa", ink: "#121317" };
-  const items = [];
-  const box = (x, y, z, w, d, h, o = {}) => items.push({ k: x + w / 2 + y + d / 2 + z * 0.01 + (o.bias || 0), draw: g => {
-    g.append("path").attr("d", poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]])).attr("fill", o.left || C.left);
-    g.append("path").attr("d", poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]])).attr("fill", o.right || C.right);
-    g.append("path").attr("d", poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]])).attr("fill", o.top || C.roof).attr("stroke", C.edge).attr("stroke-width", 0.4);
-    if (o.after) o.after(g); } });
-  const g = svg.append("g");
-  // ground slab and roads
-  const G = [0, 0, 46, 32];
-  g.append("path").attr("d", poly([[0, 32, 0], [46, 32, 0], [46, 32, -0.8], [0, 32, -0.8]])).attr("fill", C.gside);
-  g.append("path").attr("d", poly([[46, 0, 0], [46, 32, 0], [46, 32, -0.8], [46, 0, -0.8]])).attr("fill", "#d6cec3");
-  g.append("path").attr("d", poly([[0, 0, 0], [46, 0, 0], [46, 32, 0], [0, 32, 0]])).attr("fill", C.ground);
-  [[[2, 2], [44, 2]], [[44, 2], [44, 30]], [[2, 30], [44, 30]], [[2, 2], [2, 30]], [[20.5, 2], [20.5, 30]], [[2, 13.5], [44, 13.5]]].forEach(([a, b]) => g.append("path").attr("d", `M${P(a[0], a[1]).join(",")}L${P(b[0], b[1]).join(",")}`).attr("stroke", C.road).attr("stroke-width", 5).attr("stroke-linecap", "round"));
-  // four data halls in an H, each with rooftop air handlers and a yard of generators
-  const halls = [[5, 4, 13, 7.5], [23, 4, 13, 7.5], [5, 16, 13, 7.5], [23, 16, 13, 7.5]];
-  halls.forEach(([x, y, w, d], hi) => {
-    box(x, y, 0, w, d, 2.4);
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) box(x + 0.7 + i * 1.55, y + 0.9 + j * 2.25, 2.4, 1.0, 1.0, 0.42, { top: "#ece6de", left: "#d9d1c6", right: "#c7bdb1", after: gg => { const [cx, cy] = P(x + 1.2 + i * 1.55, y + 1.4 + j * 2.25, 2.82); gg.append("ellipse").attr("cx", cx).attr("cy", cy).attr("rx", 3.6).attr("ry", 2.1).attr("fill", "#b9afa3"); } });
-    for (let i = 0; i < 8; i++) box(x + 0.6 + i * 1.6, y + d + 0.7, 0, 1.1, 1.5, 0.9, { top: "#e4ddd3", left: "#d0c7bb", right: "#bdb3a6" });
+  // a frontier AI campus, drawn in the page's illustration style: six data halls (one cut open to its racks), a seventh going up under a crane,
+  // cooling towers, a substation fed by transmission lines with power flowing in, generators, offices, parking and trees. Pieces settle in on load.
+  const VW = 760, VH = 470, svg = d3.select("#hero-map").attr("viewBox", `0 0 ${VW} ${VH}`).attr("preserveAspectRatio", "xMidYMid meet"), s = 8, ox = 296, oy = 70;
+  svg.selectAll("*").remove();
+  const P = (x, y, z = 0) => [ox + (x - y) * s * 0.866, oy + (x + y) * s * 0.5 - z * s], pp = (x, y, z) => P(x, y, z).join(",");
+  const poly = pts => "M" + pts.map(q => pp(...q)).join("L") + "Z";
+  const C = { roof: "#fbf9f6", left: "#e4ddd3", right: "#cfc5b9", edge: "rgba(69,64,58,.22)", ground: "#f1ede7", gside: "#ddd5ca", road: "#fbf9f6", ink: "#121317" };
+  const items = [], add = (k, draw) => items.push({ k, draw });
+  const box = (g, x, y, z, w, d, h, c = {}) => {
+    g.append("path").attr("d", poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]])).attr("fill", c.left || C.left).attr("stroke", C.edge).attr("stroke-width", 0.4);
+    g.append("path").attr("d", poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]])).attr("fill", c.right || C.right).attr("stroke", C.edge).attr("stroke-width", 0.4);
+    if (!c.open) g.append("path").attr("d", poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]])).attr("fill", c.top || C.roof).attr("stroke", C.edge).attr("stroke-width", 0.5); };
+  const line = (g, a, b, st, w, cls) => g.append("path").attr("d", `M${pp(...a)}L${pp(...b)}`).attr("stroke", st).attr("stroke-width", w).attr("fill", "none").attr("stroke-linecap", "round").attr("class", cls || null);
+  const root = svg.append("g");
+  // ground: a slab with a cut edge, a ring road and the roads between the halls
+  root.append("path").attr("d", poly([[0, 40, 0], [56, 40, 0], [56, 40, -1], [0, 40, -1]])).attr("fill", C.gside);
+  root.append("path").attr("d", poly([[56, 0, 0], [56, 40, 0], [56, 40, -1], [56, 0, -1]])).attr("fill", "#cbc2b6");
+  root.append("path").attr("d", poly([[0, 0, 0], [56, 0, 0], [56, 40, 0], [0, 40, 0]])).attr("fill", C.ground);
+  [[[2, 2], [54, 2]], [[54, 2], [54, 38]], [[2, 38], [54, 38]], [[2, 2], [2, 38]], [[2, 14.2], [54, 14.2]], [[2, 26.2], [54, 26.2]], [[16.8, 2], [16.8, 38]], [[30.8, 2], [30.8, 26.2]], [[44.6, 2], [44.6, 38]]]
+    .forEach(([a1, b1]) => root.append("path").attr("d", `M${pp(a1[0], a1[1], 0)}L${pp(b1[0], b1[1], 0)}`).attr("stroke", C.road).attr("stroke-width", 6).attr("stroke-linecap", "round"));
+  // power under the roads, from the substation to every hall, in the page's crimson
+  const feed = [[[47, 31], [44.6, 31], [44.6, 26.2], [16.8, 26.2], [16.8, 14.2], [2.6, 14.2]], [[44.6, 26.2], [44.6, 14.2], [30.8, 14.2], [30.8, 3]]];
+  feed.forEach(f => { const d = "M" + f.map(q => pp(q[0], q[1], 0.02)).join("L"); root.append("path").attr("d", d).attr("stroke", R(0.28)).attr("stroke-width", 1.6).attr("fill", "none"); root.append("path").attr("d", d).attr("class", "pflow").attr("stroke", R(0.62)).attr("stroke-width", 1.6).attr("fill", "none"); });
+  // the halls
+  const halls = [[4, 5], [18.4, 5], [32.4, 5], [4, 17], [18.4, 17], [32.4, 17]], HW = 11, HD = 7, HH = 2.8;
+  halls.forEach(([x, y], hi) => {
+    const cut = hi === 5;
+    add(x + y + HW / 2 + HD / 2, g => {
+      if (!cut) {
+        box(g, x, y, 0, HW, HD, HH);
+        for (let i = 1; i < 11; i++) line(g, [x + i, y + HD, 0.15], [x + i, y + HD, HH - 0.15], "rgba(69,64,58,.12)", 0.6);
+        [2.5, 6.5].forEach(i => g.append("path").attr("d", poly([[x + i, y + HD, 0], [x + i + 1.2, y + HD, 0], [x + i + 1.2, y + HD, 1.2], [x + i, y + HD, 1.2]])).attr("fill", "#b9afa3"));
+        // rooftop air handlers, each with a fan turning
+        for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const ax = x + 0.7 + i * 1.75, ay = y + 0.8 + j * 2.1; box(g, ax, ay, HH, 1.2, 1.2, 0.5, { top: "#efe9e1", left: "#d8d0c5", right: "#c4baae" });
+          const [cx, cy] = P(ax + 0.6, ay + 0.6, HH + 0.5); g.append("ellipse").attr("cx", cx).attr("cy", cy).attr("rx", 3.9).attr("ry", 2.2).attr("fill", "#b7ada1");
+          const f = g.append("g").attr("transform", `translate(${cx},${cy}) scale(1,0.56)`); const r = f.append("g").attr("class", "fan").style("animation-delay", `${-((i * 3 + j) * 0.13) % 1.4}s`);
+          r.append("path").attr("d", "M-3.3,0H3.3M0,-3.3V3.3").attr("stroke", "#8a8279").attr("stroke-width", 1.1); }
+      } else {
+        // this hall is cut open: the floor, the back walls and rows of accelerator racks with their lights
+        g.append("path").attr("d", poly([[x, y, 0.02], [x + HW, y, 0.02], [x + HW, y + HD, 0.02], [x, y + HD, 0.02]])).attr("fill", "#e9e3da");
+        g.append("path").attr("d", poly([[x, y, 0], [x + HW, y, 0], [x + HW, y, HH], [x, y, HH]])).attr("fill", "#d9d1c6");
+        g.append("path").attr("d", poly([[x, y, 0], [x, y + HD, 0], [x, y + HD, HH], [x, y, HH]])).attr("fill", "#e6dfd6");
+        for (let r = 0; r < 4; r++) { const ry = y + 1 + r * 1.55; for (let c = 0; c < 9; c++) { const rx = x + 0.8 + c * 1.08; box(g, rx, ry, 0.02, 0.8, 0.7, 1.7, { top: "#4a4540", left: "#2f2b27", right: "#24211e" });
+          for (let k = 0; k < 3; k++) { const [lx, ly] = P(rx + 0.25, ry + 0.7, 0.4 + k * 0.45); g.append("circle").attr("cx", lx).attr("cy", ly).attr("r", 0.9).attr("fill", R(0.5 + 0.15 * ((c + k + r) % 3))).attr("class", (c + k + r) % 4 === 0 ? "led" : null).style("animation-delay", `${-((c * 7 + r * 3 + k) % 10) * 0.12}s`); } }
+          line(g, [x + 0.5, ry + 0.35, 2.2], [x + HW - 0.5, ry + 0.35, 2.2], C.ink, 1.1); }
+        // the low front and side walls, so the inside reads as a section
+        g.append("path").attr("d", poly([[x, y + HD, 0], [x + HW, y + HD, 0], [x + HW, y + HD, 0.7], [x, y + HD, 0.7]])).attr("fill", C.left).attr("stroke", C.edge).attr("stroke-width", 0.4);
+        g.append("path").attr("d", poly([[x + HW, y, 0], [x + HW, y + HD, 0], [x + HW, y + HD, 0.7], [x + HW, y, 0.7]])).attr("fill", C.right).attr("stroke", C.edge).attr("stroke-width", 0.4);
+        [[[x, y + HD, HH], [x + HW, y + HD, HH]], [[x + HW, y, HH], [x + HW, y + HD, HH]], [[x, y + HD, 0.7], [x, y + HD, HH]], [[x + HW, y + HD, 0.7], [x + HW, y + HD, HH]], [[x + HW, y, 0.7], [x + HW, y, HH]]].forEach(([a1, b1]) => line(g, a1, b1, "#a39a8f", 0.9).attr("stroke-dasharray", "2 2"));
+      }
+    });
+    // a row of generators along each hall
+    for (let i = 0; i < 7; i++) add(x + 0.5 + i * 1.5 + y + HD + 1.5, g => { box(g, x + 0.5 + i * 1.5, y + HD + 0.9, 0, 1.0, 1.4, 0.8, { top: "#e9e3da", left: "#d2c9bd", right: "#bdb3a7" }); const [ex, ey] = P(x + 0.8 + i * 1.5, y + HD + 1.3, 0.8); g.append("rect").attr("x", ex - 0.9).attr("y", ey - 4).attr("width", 1.8).attr("height", 4).attr("fill", "#8a8279"); });
   });
-  // central spine
-  box(19, 5.5, 0, 3, 16.5, 1.6, { top: "#f6f2ec" });
-  // substation with transformers marked in the page accent
-  box(38.5, 19, 0, 5.5, 8.5, 0.05, { top: "#e6e0d7", left: C.gside, right: C.gside });
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) box(39.4 + i * 2.5, 20 + j * 2.6, 0, 1.4, 1.4, 1.1, { top: R(0.35), left: R(0.55), right: R(0.7) });
-  // transmission towers carrying power in from the edge of the site
-  const towers = [[45.2, 28], [45.2, 31.5]];
-  items.push({ k: 999, draw: gg => {
-    const tw = (x, y) => { const b = P(x, y, 0), t = P(x, y, 4.6), a = P(x, y, 3.9); gg.append("path").attr("d", `M${b[0] - 4},${b[1]}L${t[0]},${t[1]}L${b[0] + 4},${b[1]}`).attr("fill", "none").attr("stroke", "#8a8279").attr("stroke-width", 1); gg.append("path").attr("d", `M${a[0] - 7},${a[1]}H${a[0] + 7}`).attr("stroke", "#8a8279").attr("stroke-width", 1); return a; };
-    const tops = [[41.2, 24], ...towers].map(([x, y]) => tw(x, y));
-    for (let i = 0; i < tops.length - 1; i++) [-6, 6].forEach(dx => gg.append("path").attr("d", `M${tops[i][0] + dx},${tops[i][1]}Q${(tops[i][0] + tops[i + 1][0]) / 2 + dx},${(tops[i][1] + tops[i + 1][1]) / 2 + 6} ${tops[i + 1][0] + dx},${tops[i + 1][1]}`).attr("fill", "none").attr("stroke", "#a39b91").attr("stroke-width", 0.7));
-  } });
+  // a seventh hall going up: steel frame, part of its slab and roof, and a tower crane
+  { const x = 46.4, y = 17, w = 6.4, d = 7;
+    add(x + y + 2, g => { g.append("path").attr("d", poly([[x, y, 0.05], [x + w, y, 0.05], [x + w, y + d, 0.05], [x, y + d, 0.05]])).attr("fill", "#e2dbd1");
+      g.append("path").attr("d", poly([[x, y, HH], [x + w * 0.55, y, HH], [x + w * 0.55, y + d, HH], [x, y + d, HH]])).attr("fill", "#f3eee7").attr("stroke", C.edge).attr("stroke-width", 0.4);
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 3; j++) line(g, [x + i * w / 4, y + j * d / 3, 0], [x + i * w / 4, y + j * d / 3, HH], "#8a8279", 1);
+      for (let j = 0; j <= 3; j++) line(g, [x, y + j * d / 3, HH], [x + w, y + j * d / 3, HH], "#8a8279", 0.9);
+      for (let i = 0; i <= 4; i++) line(g, [x + i * w / 4, y, HH], [x + i * w / 4, y + d, HH], "#8a8279", 0.9); });
+    add(x + y + d + 3, g => { const mx = x + w + 1.2, my = y + 1.5, top = 9.5, jib = 10;
+      line(g, [mx, my, 0], [mx, my, top], C.ink, 2.2); for (let k = 0; k < 9; k++) line(g, [mx - 0.25, my, k + 0.3], [mx + 0.25, my, k + 0.8], C.ink, 0.6);
+      line(g, [mx, my - 3, top], [mx, my + jib, top], C.ink, 1.6); line(g, [mx, my, top + 1.6], [mx, my + jib * 0.7, top], C.ink, 0.6); line(g, [mx, my, top + 1.6], [mx, my - 3, top], C.ink, 0.6);
+      box(g, mx - 0.4, my - 3.4, top - 0.9, 0.8, 0.9, 0.8, { top: "#8a8279", left: "#6b645c", right: "#55504a" });
+      line(g, [mx, my + 6.5, top], [mx, my + 6.5, 4.2], C.ink, 0.6); box(g, mx - 0.6, my + 6.1, 3.6, 1.2, 0.8, 0.6, { top: R(0.4), left: R(0.6), right: R(0.75) });
+      const [bx, by] = P(mx, my - 3, top + 0.2); g.append("circle").attr("cx", bx).attr("cy", by).attr("r", 2).attr("fill", R(0.62)).attr("class", "led"); }); }
+  // cooling towers
+  [[5.5, 30.5], [10, 30.5], [5.5, 35], [10, 35]].forEach(([x, y], i) => add(x + y + 1, g => { const [cx, cy] = P(x, y, 0), r = 14, h = 26;
+    g.append("ellipse").attr("cx", cx + 3).attr("cy", cy + 2).attr("rx", r + 3).attr("ry", (r + 3) * 0.5).attr("fill", "#45403a").attr("opacity", 0.08);
+    g.append("path").attr("d", `M${cx - r},${cy}C${cx - r + 5},${cy - h * 0.55} ${cx - r + 6},${cy - h * 0.75} ${cx - r + 3},${cy - h}L${cx + r - 3},${cy - h}C${cx + r - 6},${cy - h * 0.75} ${cx + r - 5},${cy - h * 0.55} ${cx + r},${cy}Z`).attr("fill", "url(#hero-ct)");
+    g.append("ellipse").attr("cx", cx).attr("cy", cy - h).attr("rx", r - 3).attr("ry", (r - 3) * 0.48).attr("fill", "#efe9e1").attr("stroke", "#c4baae").attr("stroke-width", 0.6);
+    g.append("ellipse").attr("cx", cx).attr("cy", cy - h + 0.8).attr("rx", r - 6).attr("ry", (r - 6) * 0.44).attr("fill", "#8a8279");
+    g.append("ellipse").attr("cx", cx).attr("cy", cy - h - 6).attr("rx", 7).attr("ry", 4).attr("fill", "#fff").attr("opacity", 0.7).attr("class", "steam").style("animation-delay", `${-i * 0.9}s`); }));
+  // offices with glass fronts, and the car park
+  add(18.5 + 29 + 4, g => { box(g, 18.5, 29, 0, 9, 5, 2.2, { top: "#f6f2ec" }); for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) g.append("path").attr("d", poly([[19.1 + i * 1.05, 34, 0.35 + k * 0.95], [19.8 + i * 1.05, 34, 0.35 + k * 0.95], [19.8 + i * 1.05, 34, 1.05 + k * 0.95], [19.1 + i * 1.05, 34, 1.05 + k * 0.95]])).attr("fill", "#a9c1cf").attr("opacity", 0.85); });
+  add(30 + 31, g => { g.append("path").attr("d", poly([[30.5, 28.6, 0.02], [42.6, 28.6, 0.02], [42.6, 36.4, 0.02], [30.5, 36.4, 0.02]])).attr("fill", "#e7e1d8");
+    const rnd = d3.randomLcg(3); for (let i = 0; i < 11; i++) for (let j = 0; j < 3; j++) { if (rnd() < 0.35) continue; const cx0 = 31 + i * 1.05, cy0 = 29.4 + j * 2.5; box(g, cx0, cy0, 0.02, 0.7, 1.4, 0.45, { top: ["#121317", "#ffffff", "#8a8279", R(0.55)][Math.floor(rnd() * 4)], left: "#6b645c", right: "#55504a" }); } });
+  // the substation: transformers in the page's crimson inside a fence, with gantries
+  { const x = 47, y = 28.5;
+    add(x + y + 3, g => { g.append("path").attr("d", poly([[x, y, 0.03], [x + 6.6, y, 0.03], [x + 6.6, y + 8.8, 0.03], [x, y + 8.8, 0.03]])).attr("fill", "#e3ddd4").attr("stroke", "#a39a8f").attr("stroke-width", 0.8).attr("stroke-dasharray", "2.5 2");
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) box(g, x + 0.8 + i * 3, y + 0.8 + j * 2.7, 0.03, 1.8, 1.7, 1.3, { top: R(0.36), left: R(0.56), right: R(0.72) });
+      [[x + 0.5, y + 0.4], [x + 0.5, y + 8.4], [x + 6.1, y + 0.4], [x + 6.1, y + 8.4]].forEach(([a1, b1]) => line(g, [a1, b1, 0], [a1, b1, 3.2], "#6b645c", 1));
+      line(g, [x + 0.5, y + 0.4, 3.2], [x + 6.1, y + 0.4, 3.2], "#6b645c", 1); line(g, [x + 0.5, y + 8.4, 3.2], [x + 6.1, y + 8.4, 3.2], "#6b645c", 1); }); }
+  // transmission towers bringing power in from beyond the site, with current running along the lines
+  add(200, g => { const tw = [[52, 33], [60, 30.5], [68, 28]], tops = tw.map(([x, y]) => { const b = P(x, y, 0), t = P(x, y, 7), arm = P(x, y, 6);
+      g.append("path").attr("d", `M${b[0] - 5},${b[1]}L${t[0]},${t[1]}L${b[0] + 5},${b[1]}M${b[0] - 3.2},${b[1] - 18}L${b[0] + 3.2},${b[1] - 18}M${b[0] - 4},${b[1] - 9}L${b[0] + 4},${b[1] - 9}`).attr("stroke", "#6b645c").attr("stroke-width", 1.1).attr("fill", "none");
+      g.append("path").attr("d", `M${arm[0] - 10},${arm[1]}H${arm[0] + 10}`).attr("stroke", "#6b645c").attr("stroke-width", 1.4); return arm; });
+    tops.slice(0, -1).forEach((a1, i) => { const b1 = tops[i + 1]; [-9, 9].forEach(dx => { const d = `M${a1[0] + dx},${a1[1]}Q${(a1[0] + b1[0]) / 2 + dx},${(a1[1] + b1[1]) / 2 + 8} ${b1[0] + dx},${b1[1]}`;
+      g.append("path").attr("d", d).attr("stroke", "#a39a8f").attr("stroke-width", 0.9).attr("fill", "none"); g.append("path").attr("d", d).attr("class", "pflow").attr("stroke", R(0.62)).attr("stroke-width", 1.2).attr("fill", "none"); }); });
+    const s0 = P(50, 33, 3.2); [-9, 9].forEach(dx => { const d = `M${tops[0][0] + dx},${tops[0][1]}Q${(tops[0][0] + s0[0]) / 2 + dx},${(tops[0][1] + s0[1]) / 2 + 6} ${s0[0] + dx * 0.4},${s0[1]}`;
+      g.append("path").attr("d", d).attr("stroke", "#a39a8f").attr("stroke-width", 0.9).attr("fill", "none"); g.append("path").attr("d", d).attr("class", "pflow").attr("stroke", R(0.62)).attr("stroke-width", 1.2).attr("fill", "none"); }); });
   // trees along the boundary
-  const rnd = d3.randomLcg(7);
-  for (let i = 0; i < 46; i++) { const side = i % 3, t = rnd() * (side ? 30 : 44), x = side === 0 ? 1 + t : side === 1 ? 0.6 : 1 + t * 0.4, y = side === 0 ? 31.2 : side === 1 ? 1 + t : 0.6 + rnd() * 0.3; const r = 0.55 + rnd() * 0.5;
-    items.push({ k: x + y + 0.2, draw: gg => { const [cx, cy] = P(x, y, r); gg.append("ellipse").attr("cx", cx + 2).attr("cy", cy + r * s * 0.9).attr("rx", r * s * 0.9).attr("ry", r * s * 0.4).attr("fill", "#e2dbd1"); gg.append("circle").attr("cx", cx).attr("cy", cy).attr("r", r * s * 0.8).attr("fill", C.tree); gg.append("circle").attr("cx", cx - 2).attr("cy", cy - 2).attr("r", r * s * 0.4).attr("fill", C.treeHi); } }); }
-  items.sort((a, b) => a.k - b.k).forEach(it => it.draw(g));
+  const rnd = d3.randomLcg(11);
+  for (let i = 0; i < 70; i++) { const side = i % 3, t = rnd(), x = side === 0 ? 1 + t * 43 : side === 1 ? 0.7 : 1 + t * 52, y = side === 0 ? 39.2 : side === 1 ? 1 + t * 37 : 0.7, r = 0.55 + rnd() * 0.55;
+    if (side === 0 && x > 44) continue;
+    add(x + y + 0.3, g => { const [cx, cy] = P(x, y, r); g.append("ellipse").attr("cx", cx + 2.5).attr("cy", cy + r * s * 0.95).attr("rx", r * s * 0.95).attr("ry", r * s * 0.42).attr("fill", "#45403a").attr("opacity", 0.08);
+      g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", r * s).attr("fill", rnd() < 0.5 ? "#bdb5aa" : "#a69e93"); g.append("circle").attr("cx", cx - r * 2).attr("cy", cy - r * 2).attr("r", r * s * 0.45).attr("fill", "#d6cec3").attr("opacity", 0.7); }); }
+  const defs = svg.insert("defs", ":first-child"), ct = defs.append("linearGradient").attr("id", "hero-ct").attr("x1", 0).attr("x2", 1);
+  [[0, "#ddd5ca"], [0.45, "#f3eee7"], [1, "#c9bfb3"]].forEach(([o, c]) => ct.append("stop").attr("offset", o).attr("stop-color", c));
+  // paint back to front; each piece settles in, nearest last
+  items.sort((a1, b1) => a1.k - b1.k).forEach((it, i) => { const g = root.append("g").attr("class", "pop").style("animation-delay", `${Math.min(1400, it.k * 14)}ms`); it.draw(g); });
+  // frame the drawing tightly so it fills its card
+  const bb = root.node().getBBox(); svg.attr("viewBox", `${bb.x - 8} ${bb.y - 16} ${bb.width + 16} ${bb.height + 26}`);
 }
 
 /* ---------------- rules over time ---------------- */
@@ -101,7 +168,7 @@ const RULES = [
   ["US order of June 2026", "US order, 2026", new Date(2026, 5, 2), null, "v", "Opt-in 30-day review before release"],
   ["New York RAISE Act", "New York RAISE", new Date(2027, 0, 1), null, "b", "Report safety incidents within 72 hours"]];
 function timeline(W) {
-  const narrow = W < 640, rh = 30, lw = narrow ? 104 : 196, H = 26 + RULES.length * rh + 28, svg = sized("timeline", W, H), w = W - lw - (narrow ? 26 : 6), pat = hatch(svg, "tl-h", SOFT);
+  const narrow = W < 640, rh = 30, lw = narrow ? 118 : 212, H = 26 + RULES.length * rh + 50, svg = sized("timeline", W, H), w = W - lw - (narrow ? 26 : 6), pat = hatch(svg, "tl-h", SOFT);
   const x = d3.scaleTime().domain([new Date(2023, 0, 1), new Date(2027, 5, 30)]).range([0, w]), g = svg.append("g").attr("transform", `translate(${lw},22)`);
   d3.timeYear.range(new Date(2023, 0, 1), new Date(2027, 1, 1)).forEach(d => { g.append("line").attr("class", "grid").attr("x1", x(d)).attr("x2", x(d)).attr("y1", 0).attr("y2", RULES.length * rh); g.append("text").attr("class", "ax").attr("x", x(d) + 4).attr("y", RULES.length * rh + 18).text(d.getFullYear()); });
   RULES.forEach(([name, short, s, e, kind, what], i) => {
@@ -112,6 +179,7 @@ function timeline(W) {
   });
   g.append("line").attr("x1", x(NOW)).attr("x2", x(NOW)).attr("y1", -6).attr("y2", RULES.length * rh).attr("stroke", INK).attr("stroke-dasharray", "2 3");
   g.append("text").attr("class", "ax").attr("x", x(NOW)).attr("y", -10).attr("text-anchor", "middle").style("fill", INK).text("Today");
+  axTitles(g, { x: "Year", xAt: [w / 2, RULES.length * rh + 42], y: "Rule", yAt: [-lw + 8, 0, RULES.length * rh] });
 }
 
 /* ================================================================
@@ -122,115 +190,117 @@ function timeline(W) {
    each month.
    ================================================================ */
 const ownName = f => ((f.owner || "").replace(/ \((likely|speculative)\)/, "").replace("SpaceXAI", "xAI")) || "Operator not reported";
+// Figure 2, built like Project 3's county explorer: every county shaded by the frontier computing power within 300 km of it
+const F1_WHEN = [["2023-12", "Dec 2023", "December 2023"], ["2024-12", "Dec 2024", "December 2024"], ["2025-06", "Jun 2025", "June 2025"], ["2025-12", "Dec 2025", "December 2025"], ["2026-11", "Nov 2026", "November 2026"]];
+const F1_CRIT = [{ k: "rep", label: "Reporting to a government", on: true }, { k: "above", label: "Above the threshold, not reporting", on: true }, { k: "below", label: "Below the threshold", on: true }];
+const F1_BINS = [1, 5e4, 1.5e5, 4e5, 8e5, 1.5e6, 2.5e6], F1_COL = ["#f1ede7", R(0.12), R(0.26), R(0.42), R(0.58), R(0.72), R(0.84), R(0.95)];
+const F1_ABBR = { Alabama: "AL", Arizona: "AZ", Arkansas: "AR", California: "CA", Colorado: "CO", Connecticut: "CT", Delaware: "DE", "District of Columbia": "DC", Florida: "FL", Georgia: "GA", Idaho: "ID", Illinois: "IL", Indiana: "IN", Iowa: "IA", Kansas: "KS", Kentucky: "KY", Louisiana: "LA", Maine: "ME", Maryland: "MD", Massachusetts: "MA", Michigan: "MI", Minnesota: "MN", Mississippi: "MS", Missouri: "MO", Montana: "MT", Nebraska: "NE", Nevada: "NV", "New Hampshire": "NH", "New Jersey": "NJ", "New Mexico": "NM", "New York": "NY", "North Carolina": "NC", "North Dakota": "ND", Ohio: "OH", Oklahoma: "OK", Oregon: "OR", Pennsylvania: "PA", "Rhode Island": "RI", "South Carolina": "SC", "South Dakota": "SD", Tennessee: "TN", Texas: "TX", Utah: "UT", Vermont: "VT", Virginia: "VA", Washington: "WA", "West Virginia": "WV", Wisconsin: "WI", Wyoming: "WY" };
 const F1 = {
   init() {
-    this.mon = d3.timeMonth.range(new Date(2023, 0, 1), new Date(2026, 10, 2));
-    this.t = this.mon.length - 1; this.view = "us"; this.op = null;
-    this.tot = this.mon.map(m => d3.sum(D.facilities, f => capAt(f, m)[0]));
-    this.add = this.tot.map((v, j) => Math.max(0, v - (j ? this.tot[j - 1] : 0)));
-    seg("f1-view", [["us", "United States"], ["world", "World"]], this.view, v => { this.view = v; this.draw(this.W, true); });
-    d3.select("#f1-play").html(PLAY).on("click", () => this.timer ? this.stop() : this.play());
-    responsive("#f1-wrap", w => { this.W = w; this.draw(w); });
-    legend("#f1-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.2).map(t => R(0.06 + 0.9 * t)).join(",")})`, label: "Concentration of computing power" }, { type: "ring", color: R(0.85), label: "Data centre, sized by computing power" }, { type: "dot", color: INK, label: "Reporting to a government" }]);
+    this.when = F1_WHEN[F1_WHEN.length - 1][0];
+    seg("f1-when", F1_WHEN.map(w => [w[0], w[1]]), this.when, v => { this.when = v; this.update(true); });
+    d3.select("#f1-crit").selectAll("button").data(F1_CRIT).join("button").attr("class", "crit on").attr("aria-pressed", "true")
+      .html(c => `<span class="ck"><svg viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6 9.6 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${c.label}`)
+      .on("click", (e, c) => { if (c.on && F1_CRIT.filter(x => x.on).length === 1) return; c.on = !c.on; d3.select(e.currentTarget).classed("on", c.on).attr("aria-pressed", String(c.on)); this.update(true); });
+    legend("#f1-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${F1_COL.slice(1).map((c, i, a) => `${c} ${100 * i / a.length}%, ${c} ${100 * (i + 1) / a.length}%`).join(",")})`, label: "Frontier computing power nearby, weighted by distance: less to more" }, { type: "outline", color: INK, label: "Data centre" }, { type: "sq", color: INK, label: "Reporting to a government" }]);
+    d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-albers-10m.json").then(topo => { this.topo = topo; this.draw(); }).catch(e => console.error("counties", e));
   },
-  draw(W, fade) {
-    const us = this.view === "us" && D.states, narrow = W < 560;
-    const feats = us ? topojson.feature(D.states, D.states.objects.states).features.filter(f => !["02", "15", "72", "60", "66", "69", "78"].includes(f.id)) : D.feats, fc = { type: "FeatureCollection", features: feats };
-    const top = narrow ? 12 : 20, proj = us ? d3.geoAlbersUsa().fitWidth(W, fc) : d3.geoEqualEarth().fitWidth(W, fc);
-    proj.translate([proj.translate()[0], proj.translate()[1] + top]);
-    const path = d3.geoPath(proj), H = Math.ceil(path.bounds(fc)[1][1] + 6), svg = sized("f1", W, H);
-    Object.assign(this, { svg, us, W, H, narrow, cell: 2, spMax: (us ? 30 : 18) * (narrow ? 0.65 : 1) });
-    const defs = svg.append("defs"), rg = defs.append("radialGradient").attr("id", "dc");
-    [[0, R(0.92), 0.85], [0.5, R(0.72), 0.4], [1, R(0.5), 0]].forEach(([o, c, op]) => rg.append("stop").attr("offset", o).attr("stop-color", c).attr("stop-opacity", op));
-    const lin = (id, a, b) => { const g = defs.append("linearGradient").attr("id", id).attr("x1", 0).attr("y1", 1).attr("x2", 0).attr("y2", 0); g.append("stop").attr("offset", 0).attr("stop-color", a); g.append("stop").attr("offset", 1).attr("stop-color", b); };
-    const land = defs.append("linearGradient").attr("id", "land").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 1); land.append("stop").attr("offset", 0).attr("stop-color", "#f3efe9"); land.append("stop").attr("offset", 1).attr("stop-color", "#e8e2d9");
-    svg.append("g").selectAll("path").data(feats).join("path").attr("d", path).attr("fill", "#ecebe9").attr("stroke", "#fff").attr("stroke-width", us ? 1 : 0.5);
-    this.img = svg.append("image").attr("width", W).attr("height", H).attr("preserveAspectRatio", "none").style("pointer-events", "none");
-    this.iso = svg.append("g").style("pointer-events", "none").attr("fill", "none").attr("stroke", R(0.85)).attr("stroke-opacity", 0.3);
-    if (us) svg.append("path").datum(topojson.mesh(D.states, D.states.objects.states, (a, b) => a !== b)).attr("d", path).attr("fill", "none").attr("stroke", "#fff").attr("stroke-width", 0.7).attr("stroke-opacity", 0.6).style("pointer-events", "none");
-    this.pts = D.facilities.map(f => ({ f, op: ownName(f), p: proj([f.lon, f.lat]) })).filter(d => d.p);
-    this.pulse = svg.append("g").style("pointer-events", "none"); this.live0 = null;
-    this.glow = svg.append("g").style("pointer-events", "none").selectAll("circle").data(this.pts).join("circle").attr("cx", d => d.p[0]).attr("cy", d => d.p[1]).attr("fill", "url(#dc)").style("mix-blend-mode", "multiply");
-    const sp = (this.spg = svg.append("g")).selectAll("g").data(this.pts).join("g").attr("transform", d => `translate(${d.p[0]},${d.p[1]})`).style("cursor", "pointer")
-      .on("mousemove", (e, d) => { const s = this.st.get(d); if (!s.h) return; this.focus(d.op); showTip(e, `<b>${d.f.name}</b><div class="t-muted">${d.op} · ${d.f.country}</div>${trow(mdate(this.mon[this.t]), fmtH(s.h) + " H100e")}${trow(`${d.op} sites operating`, this.pts.filter(q => q.op === d.op && this.st.get(q).h > 0).length)}${trow("Above the former reporting threshold", s.p >= 1e20 ? "yes" : "no")}${trow("Reporting to a government", s.lit ? "yes" : "no")}`); })
-      .on("mouseleave", () => { this.focus(null); hideTip(); });
-    this.spk = sp.append("circle");
-    this.labs = svg.append("g").style("pointer-events", "none");
-    this.gw = Math.ceil(W / this.cell); this.gh = Math.ceil(H / this.cell); this.cv = document.createElement("canvas"); this.cv.width = this.gw; this.cv.height = this.gh;
-    const sig = (us ? 13 : 6) * Math.max(0.55, Math.min(1, W / 840)) / this.cell, rad = Math.ceil(sig * 3); this.ker = { rad, k: d3.range(-rad, rad + 1).map(i => Math.exp(-(i * i) / (2 * sig * sig))) };
-    this.hmax = d3.max(D.facilities, f => capAt(f, this.mon[this.mon.length - 1])[0]);
-    this.dmax = d3.max(this.grid(d => capAt(d.f, this.mon[this.mon.length - 1])[0]));
-    this.scrubber(W); this.set(this.t);
-    if (fade && !reduceMotion) svg.style("opacity", 0).transition().duration(450).style("opacity", 1);
+  draw() {
+    const topo = this.topo, W = 975, H = 610, svg = (this.svg = d3.select("#f1").attr("viewBox", `0 0 ${W} ${H}`).attr("width", null).attr("height", null).style("width", "100%").style("height", "auto")), path = d3.geoPath(), proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
+    svg.selectAll("*").remove();
+    const skip = ["02", "15", "72", "60", "66", "69", "78"], stName = new Map(topo.objects.states.geometries.map(g => [g.id, g.properties.name]));
+    const feats = topojson.feature(topo, topo.objects.counties).features.filter(f => !skip.includes(f.id.slice(0, 2)));
+    // facilities on the map, with their status at every date
+    this.fs = D.facilities.filter(f => f.country === "United States").map(f => ({ f, op: ownName(f), p: proj([f.lon, f.lat]), st: F1_WHEN.map(w => { const m = new Date(w[0] + "-01T00:00:00"), [h, pk] = capAt(f, m); return { h, k: covered(f, m, pk) ? "rep" : pk >= 1e20 ? "above" : "below" }; }) })).filter(d => d.p);
+    // each county, and the facilities within 300 km of its centre
+    this.cs = feats.map(f => { const c = path.centroid(f), ll = proj.invert(c), st = stName.get(f.id.slice(0, 2)); return { f, id: f.id, name: f.properties.name, st, ab: F1_ABBR[st] || "", c, ll }; }).filter(d => d.st && d.ll && isFinite(d.ll[0]));
+    // every data centre counts for every county, weighted down with distance (halving about every 240 km); the steps are fixed at November 2026's spread, so earlier dates and switched-off groups read paler
+    this.cs.forEach(d => { const km = this.fs.map(q => d3.geoDistance(d.ll, [q.f.lon, q.f.lat]) * 6371); d.wt = km.map(x => Math.exp(-x / 350)); d.near = this.fs.filter((q, i) => km[i] <= 300); });
+    const last = F1_WHEN.length - 1, vNow = this.cs.map(d => d3.sum(this.fs, (q, i) => d.wt[i] * q.st[last].h)).sort(d3.ascending);
+    this.bins = [0.12, 0.26, 0.4, 0.54, 0.68, 0.82, 0.94].map(t => d3.quantileSorted(vNow, t));
+    const zg = (this.zg = svg.append("g"));
+    this.paths = zg.append("g").selectAll("path").data(this.cs).join("path").attr("d", d => path(d.f)).attr("fill", F1_COL[0]).attr("stroke", "#fff").attr("stroke-width", 0.25).attr("vector-effect", "non-scaling-stroke");
+    zg.append("path").datum(topojson.mesh(topo, topo.objects.states, (a, b) => a !== b)).attr("d", path).attr("fill", "none").attr("stroke", "#fff").attr("stroke-width", 1.2).attr("vector-effect", "non-scaling-stroke").style("pointer-events", "none");
+    this.hl = zg.append("path").attr("fill", "none").attr("stroke", INK).attr("stroke-width", 2).attr("vector-effect", "non-scaling-stroke").style("pointer-events", "none");
+    this.pinG = zg.append("path").attr("fill", "none").attr("stroke", INK).attr("stroke-width", 3).attr("vector-effect", "non-scaling-stroke").style("pointer-events", "none");
+    const ov = (this.ov = svg.append("g"));
+    this.sq = ov.append("g").selectAll("rect").data(this.fs).join("rect").attr("x", -4).attr("y", -4).attr("width", 8).attr("height", 8).attr("stroke", INK).attr("stroke-width", 1.2).style("cursor", "pointer")
+      .on("mousemove", (e, d) => { const q = d.st[this.wi]; showTip(e, `<b>${d.f.name}</b><div class="t-muted">${d.op}</div>${trow(F1_WHEN[this.wi][2], q.h ? fmtH(q.h) + " H100e" : "not yet operating")}${trow("Above the former reporting threshold", q.k === "below" ? "no" : "yes")}${trow("Reporting to a government", q.k === "rep" ? "yes" : "no")}`); })
+      .on("mouseleave", hideTip);
+    this.badgeG = ov.append("g"); this.stLab = ov.append("g").style("pointer-events", "none");
+    this.states = new Map(topojson.feature(topo, topo.objects.states).features.map(f => [f.properties.name, f]));
+    Object.assign(this, { W, H, path, proj, view: [W / 2, H / 2, W], T: { k: 1, tx: 0, ty: 0 }, zs: null, svgNode: svg.node() });
+    // pointer: hover a county for its numbers, click to zoom into its state, click again to pin it
+    this.paths.on("mousemove", (e, d) => { this.hl.attr("d", path(d.f)); showTip(e, this.tipHtml(d) + `<div class="t-muted tt-hint">${this.zs === d.st ? "Click to pin this county" : `Click to zoom into ${d.st}`}</div>`); })
+      .on("mouseleave", () => { this.hl.attr("d", null); hideTip(); })
+      .on("click", (e, d) => { hideTip(); if (this.zs === d.st) this.pinCounty(d); else this.zoomTo(d.st, d); });
+    svg.on("click", e => { if (e.target === svg.node()) this.zoomTo(null); });
+    d3.select("#f1-back").on("click", () => this.zoomTo(null));
+    // county search, as in Project 3
+    const inp = d3.select("#f1-search"), list = d3.select("#f1-sugg"); let hits = [], act = -1;
+    const show = () => { list.selectAll("li").data(hits, d => d.id).join("li").attr("role", "option").classed("on", (d, i) => i === act).html(d => `<b>${d.name}</b><span>${d.st}</span><em>${fmtH(d.v)}</em>`).on("mousedown", (e, d) => { e.preventDefault(); pick(d); });
+      inp.attr("aria-expanded", hits.length ? "true" : "false"); list.classed("open", hits.length > 0); };
+    const pick = d => { hits = []; act = -1; show(); inp.property("value", `${d.name}, ${d.ab}`); inp.node().blur(); this.zoomTo(d.st, d); };
+    inp.on("input", e => { const q = e.target.value.trim().toLowerCase(); act = -1; hits = q.length < 2 ? [] : this.cs.filter(d => `${d.name} ${d.st} ${d.ab}`.toLowerCase().includes(q)).sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || b.v - a.v).slice(0, 7); show(); })
+      .on("keydown", e => { if (!hits.length) return; if (e.key === "ArrowDown") { act = (act + 1) % hits.length; show(); e.preventDefault(); } else if (e.key === "ArrowUp") { act = (act - 1 + hits.length) % hits.length; show(); e.preventDefault(); } else if (e.key === "Enter") pick(hits[Math.max(0, act)]); else if (e.key === "Escape") { hits = []; show(); } })
+      .on("blur", () => { hits = []; show(); });
+    this.update(false);
   },
-  grid(wt) {
-    const { gw, gh, cell } = this, { rad, k } = this.ker, G = new Float32Array(gw * gh);
-    this.pts.forEach(d => { const w = wt(d); if (!(w > 0)) return; const cx = Math.round(d.p[0] / cell), cy = Math.round(d.p[1] / cell);
-      for (let dy = -rad; dy <= rad; dy++) { const y = cy + dy; if (y < 0 || y >= gh) continue; const ky = k[dy + rad] * w; for (let dx = -rad; dx <= rad; dx++) { const x = cx + dx; if (x < 0 || x >= gw) continue; G[y * gw + x] += ky * k[dx + rad]; } } });
-    return G;
+  proj2(x, y) { return [x * this.T.k + this.T.tx, y * this.T.k + this.T.ty]; },
+  apply(v) {
+    const k = this.W / v[2], tx = this.W / 2 - v[0] * k, ty = this.H / 2 - v[1] * k; this.view = v; this.T = { k, tx, ty };
+    this.zg.attr("transform", `translate(${tx},${ty}) scale(${k})`);
+    this.sq.attr("transform", d => `translate(${this.proj2(d.p[0], d.p[1])})`);
+    this.badgeG.selectAll("g").attr("transform", d => { const q = this.proj2(d.p[0], d.p[1]); return `translate(${q[0]},${q[1] - d.dy})`; });
   },
-  scrubber(W) {
-    const H = 158, svg = sized("f1-tl", W, H), n = this.mon.length, x0 = 2, bw = (W - 2 * x0) / n, x = j => x0 + j * bw, base = 130, hs = d3.scaleSqrt().domain([0, d3.max(this.add)]).range([0, 42]);
-    svg.append("text").attr("class", "lab-xs b").attr("x", 0).attr("y", 10).text("Share of the computing power on the map, by company");
-    this.share = svg.append("g").attr("transform", "translate(0,20)");
-    svg.append("text").attr("class", "lab-xs b").attr("x", 0).attr("y", 66).text("Capacity added each month · drag to scrub");
-    this.tx = j => x(j) + bw / 2;
-    this.bars = svg.append("g").selectAll("rect").data(this.add).join("rect").attr("x", (v, j) => x(j) + 0.5).attr("width", Math.max(1, bw - 1.5)).attr("y", v => base - hs(v)).attr("height", v => Math.max(1, hs(v))).attr("rx", Math.min(2, bw / 3));
-    svg.append("line").attr("x1", 0).attr("x2", W).attr("y1", base + 0.5).attr("y2", base + 0.5).attr("stroke", G2);
-    this.mon.forEach((m, j) => { if (m.getMonth() === 0) { svg.append("line").attr("x1", x(j)).attr("x2", x(j)).attr("y1", base).attr("y2", base + 5).attr("stroke", G2); svg.append("text").attr("class", "ax").attr("x", x(j) + 3).attr("y", base + 19).text(m.getFullYear()); } });
-    this.head = svg.append("g").style("pointer-events", "none");
-    this.head.append("line").attr("y1", 72).attr("y2", base + 4).attr("stroke", INK).attr("stroke-width", 1.5);
-    this.head.append("circle").attr("cy", base + 4).attr("r", 6.5).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 2.2);
-    this.headT = this.head.append("text").attr("class", "lab-xs b").attr("y", 82);
-    const at = px => Math.max(0, Math.min(n - 1, Math.floor((px - x0) / bw)));
-    svg.append("rect").attr("y", 64).attr("width", W).attr("height", H - 64).attr("fill", "transparent").style("cursor", "ew-resize").style("touch-action", "none")
-      .on("mousemove", ev => { const j = at(d3.pointer(ev)[0]); showTip(ev, `<b>${mdate(this.mon[j])}</b>${trow("Capacity added", fmtH(this.add[j]) + " H100e")}${trow("Total on the map", fmtH(this.tot[j]) + " H100e")}`); })
-      .on("mouseleave", hideTip).call(d3.drag().on("start drag", ev => { hideTip(); this.stop(); this.set(at(ev.x)); }));
+  zoomTo(st, pin) {
+    const W = this.W, H = this.H; let target = [W / 2, H / 2, W];
+    if (st) { const [[x0, y0], [x1, y1]] = this.path.bounds(this.states.get(st)), k = Math.min(9, 0.86 / Math.max((x1 - x0) / W, (y1 - y0) / H)); target = [(x0 + x1) / 2, (y0 + y1) / 2, W / k]; }
+    this.zs = st; if (!pin) this.pinG.attr("d", null);
+    const zi = d3.interpolateZoom(this.view, target);
+    this.zg.transition().duration(reduceMotion ? 0 : Math.min(1300, zi.duration * 0.8)).ease(d3.easeCubicInOut).tween("zoom", () => t => this.apply(zi(t))).on("end", () => { if (pin) this.pinCounty(pin); });
+    d3.select("#f1-zoombar").classed("on", !!st); this.stateLine();
   },
-  set(tf) {
-    const n = this.mon.length; tf = Math.max(0, Math.min(n - 1, tf)); const j = Math.floor(tf), fr = tf - j, j2 = Math.min(n - 1, j + 1), m = this.mon[j], m2 = this.mon[j2], sq = d3.scaleSqrt().domain([0, this.hmax]).range([0, this.spMax]);
-    this.t = j; this.tf = tf;
-    this.st = new Map(this.pts.map(d => { const [h0, p] = capAt(d.f, m), h = h0 + (capAt(d.f, m2)[0] - h0) * fr; return [d, { h, p, lit: covered(d.f, m, p), sh: h > 0 ? Math.max(h0 > 0 ? 2.5 : 2.5 * Math.min(1, fr * 3), sq(h)) : 0 }]; }));
-    const st = this.st, G = this.grid(d => st.get(d).h), ctx = this.cv.getContext("2d"), im = ctx.createImageData(this.gw, this.gh);
-    for (let i = 0; i < G.length; i++) { const v = Math.pow(Math.min(1, G[i] / this.dmax), 0.5); if (v < 0.015) continue; const c = d3.rgb(R(0.05 + 0.85 * v)); im.data[i * 4] = c.r; im.data[i * 4 + 1] = c.g; im.data[i * 4 + 2] = c.b; im.data[i * 4 + 3] = Math.round(255 * Math.min(1, v * 2.4) * 0.8); }
-    ctx.putImageData(im, 0, 0); this.img.attr("href", this.cv.toDataURL());
-    const cs = d3.contours().size([this.gw, this.gh]).thresholds(d3.range(1, 9).map(k => this.dmax * Math.pow(k / 9, 2)))(G);
-    this.iso.attr("transform", `scale(${this.cell})`).selectAll("path").data(cs).join("path").attr("d", d3.geoPath()).attr("stroke-width", 0.7 / this.cell);
-    const live = this.pts.filter(d => st.get(d).h > 0);
-    if (this.live0 && !reduceMotion && tf > (this.tf0 ?? -1) && tf - (this.tf0 ?? 0) < 2) live.forEach(d => { if (!this.live0.has(d)) this.pulse.append("circle").attr("cx", d.p[0]).attr("cy", d.p[1]).attr("r", 3).attr("fill", "none").attr("stroke", R(0.7)).attr("stroke-width", 2).attr("opacity", 0.9).transition().duration(1300).ease(d3.easeCubicOut).attr("r", this.us ? 34 : 20).attr("opacity", 0).remove(); });
-    this.live0 = new Set(live); this.tf0 = tf;
-    this.glow.attr("r", d => st.get(d).sh * 2); this.spg.selectAll("g").sort((a, b) => st.get(b).h - st.get(a).h);
-    this.spk.attr("r", d => st.get(d).sh).attr("fill", d => st.get(d).lit ? INK : "rgba(255,255,255,0.22)").attr("stroke", d => { const s = st.get(d); return s.lit ? "#fff" : s.p >= 1e20 ? R(0.92) : R(0.62); }).attr("stroke-width", d => st.get(d).p >= 1e20 ? 1.5 : 0.9);
-    // labels on the largest spikes
-    this.labs.selectAll("*").remove(); const boxes = [];
-    live.slice().sort((a, b) => st.get(b).h - st.get(a).h).slice(0, this.us && !this.narrow ? 3 : 2).forEach(d => { const s = st.get(d), wd = d.f.name.length * 6.8 + 10, side = d.p[0] + wd > this.W ? -1 : 1, x1 = side > 0 ? d.p[0] : d.p[0] - wd; let y = d.p[1] - s.sh - 20;
-      while (boxes.some(b => x1 < b[0] + b[1] && b[0] < x1 + wd && Math.abs(b[2] - y) < 32)) y -= 32; boxes.push([x1, wd, y]);
-      const tx = d.p[0] + side * 8;
-      this.labs.append("path").attr("d", `M${d.p[0]},${d.p[1] - s.sh}V${y}H${tx - side * 3}`).attr("fill", "none").attr("stroke", "#8a8279").attr("stroke-width", 0.8);
-      const t = this.labs.append("text").attr("class", "map-lab").attr("x", tx).attr("y", y - 4).attr("text-anchor", side > 0 ? "start" : "end").style("font-size", this.narrow ? "11px" : "12.5px").style("stroke-width", "4px");
-      t.append("tspan").text(d.f.name); t.append("tspan").attr("x", tx).attr("dy", "1.2em").style("font-weight", 400).style("fill", "#6b645c").text(`${fmtH(s.h)} H100e`); });
-    // share bar
-    const tot = d3.sum(live, d => st.get(d).h) || 1, ops = d3.rollups(live, v => d3.sum(v, d => st.get(d).h), d => d.op).sort((a, b) => b[1] - a[1]);
-    const tops = ops.filter(o => o[0] !== "Operator not reported").slice(0, this.narrow ? 4 : 7), rest = tot - d3.sum(tops, o => o[1]);
-    let acc = 0; this.segs = tops.concat(rest > 1 ? [["Other companies", rest]] : []).map(([op, v]) => { const s = { op, v, x: acc / tot * this.W, w: v / tot * this.W }; acc += v; return s; });
-    const g = this.share.selectAll("g").data(this.segs, s => s.op).join(e => { const g = e.append("g").style("cursor", "pointer"); g.append("rect").attr("height", 14).attr("rx", 3); g.append("text").attr("class", "lab-xs").attr("y", 30); return g; })
-      .on("mousemove", (ev, s) => { this.focus(s.op === "Other companies" ? null : s.op); showTip(ev, `<b>${s.op}</b>${trow(mdate(this.mon[this.t]), fmtH(s.v) + " H100e")}${trow("Share of the map", pct(s.v / tot))}`); }).on("mouseleave", () => { this.focus(null); hideTip(); });
-    g.attr("transform", s => `translate(${s.x},0)`); g.select("rect").attr("width", s => Math.max(0, s.w - 2));
-    g.select("text").text(s => s.w > s.op.length * 6.4 + 34 ? `${s.op} ${pct(s.v / tot)}` : s.w > 34 ? pct(s.v / tot) : "");
-    this.bars.attr("fill", (v, k) => k <= j ? R(0.3 + 0.6 * Math.min(1, v / d3.max(this.add) * 1.5)) : G1);
-    const hx = this.tx(j) + (this.tx(j2) - this.tx(j)) * fr, flip = hx > this.W - 90; this.head.attr("transform", `translate(${hx},0)`); this.headT.attr("x", flip ? -8 : 8).attr("text-anchor", flip ? "end" : "start").text(mdate(m));
-    d3.select("#f1-date").text(mdate(m));
-    this.focus(this.op);
+  stateLine() {
+    const st = this.zs; if (!st) return d3.select("#f1-state").html("");
+    const fs = this.fs.filter(d => d.st[this.wi].h > 0 && d3.geoContains(this.states.get(st), [d.f.lon, d.f.lat])), tot = d3.sum(fs, d => d.st[this.wi].h), rep = d3.sum(fs.filter(d => d.st[this.wi].k === "rep"), d => d.st[this.wi].h);
+    d3.select("#f1-state").html(`<b>${st}</b> · ${fs.length} ${fs.length === 1 ? "data centre" : "data centres"} · ${fmtH(tot)} H100e · ${tot ? pct(rep / tot) : "0%"} reporting`);
   },
-  focus(op) {
-    this.op = op; const on = d => !op || d.op === op;
-    this.spk.attr("opacity", d => on(d) ? 1 : 0.15); this.glow.attr("opacity", d => on(d) ? 1 : 0.2);
-    this.share.selectAll("rect").attr("fill", s => op && s.op === op ? INK : s.op === "Other companies" ? G2 : R(0.72));
+  pinCounty(d) {
+    this.pinG.attr("d", this.path(d.f));
+    const q = this.proj2(d.c[0], d.c[1]), box = this.svgNode.getBoundingClientRect(), sc = box.width / this.W;
+    showTip({ clientX: box.left + q[0] * sc, clientY: box.top + q[1] * sc }, this.tipHtml(d) + `<div class="t-muted tt-hint">Pinned · click elsewhere to clear</div>`);
+    d3.select("#f1-search").property("value", `${d.name}, ${d.ab}`);
   },
-  play() { const n = this.mon.length - 1; if (this.tf >= n) this.set(0); const t0 = this.tf || 0, per = reduceMotion ? 40 : 209; let last = -1e9;
-    this.timer = d3.timer(el => { const tf = t0 + el / per; if (tf >= n) { this.set(n); return this.stop(); } if (el - last < 30) return; last = el; this.set(tf); }); d3.select("#f1-play").html(PAUSE); },
-  stop() { if (this.timer) this.timer.stop(); this.timer = null; d3.select("#f1-play").html(PLAY); },
+  tipHtml(d) {
+    const on = new Set(F1_CRIT.filter(c => c.on).map(c => c.k)), qs = d.near.map(q => q.st[this.wi]).filter(q => q.h > 0 && on.has(q.k)), rep = d3.sum(qs.filter(q => q.k === "rep"), q => q.h);
+    return `<div class="tt-h"><b>${d.name}${d.ab ? ", " + d.ab : ""}</b></div>${trow("Computing power within 300 km", fmtH(d.v) + " H100e")}${trow("Data centres within 300 km", qs.length)}${trow("Share reporting to a government", d.v ? pct(rep / d.v) : "–")}`;
+  },
+  update(anim) {
+    if (!this.cs) return;
+    const wi = (this.wi = F1_WHEN.findIndex(w => w[0] === this.when)), on = new Set(F1_CRIT.filter(c => c.on).map(c => c.k)), live = q => q.h > 0 && on.has(q.k);
+    this.cs.forEach(d => { d.v = d3.sum(d.near, q => live(q.st[wi]) ? q.st[wi].h : 0); d.s = d3.sum(this.fs, (q, i) => live(q.st[wi]) ? d.wt[i] * q.st[wi].h : 0); });
+    const col = v => { let i = 0; while (i < this.bins.length && v >= this.bins[i]) i++; return F1_COL[i]; };
+    (anim && !reduceMotion ? this.paths.transition().duration(450) : this.paths).attr("fill", d => col(d.s));
+    this.sq.attr("display", d => live(d.st[wi]) ? null : "none").attr("fill", d => d.st[wi].k === "rep" ? INK : "#fff");
+    // the ten largest data centres counted at this date, numbered and keyed beneath
+    const top = this.fs.filter(d => live(d.st[wi])).sort((a, b) => b.st[wi].h - a.st[wi].h).slice(0, 10), placed = [];
+    top.forEach(d => { d.dy = 16; while (placed.some(q => Math.abs(q.p[0] - d.p[0]) < 20 && Math.abs((q.p[1] - q.dy) - (d.p[1] - d.dy)) < 20)) d.dy += 20; placed.push(d); });
+    const g = this.badgeG.selectAll("g").data(top, d => d.f.name).join(e => { const x = e.append("g").attr("class", "cmark").style("cursor", "default"); x.append("line").attr("stroke", "#8a8279").attr("stroke-width", 0.9); x.append("rect").attr("x", -9).attr("y", -9).attr("width", 18).attr("height", 18).attr("rx", 3).attr("fill", INK); x.append("text").attr("class", "pick-num").attr("text-anchor", "middle").attr("dy", "0.35em"); return x; });
+    g.attr("data-n", (d, i) => i + 1).select("text").text((d, i) => i + 1); g.select("line").attr("x1", 0).attr("y1", 9).attr("x2", 0).attr("y2", d => d.dy - 4);
+    this.apply(this.view);
+    chartKeys("#f1-key", top.map((d, i) => [i + 1, d.f.name + ".", `${d.op}: ${fmtH(d.st[wi].h)} H100e${d.st[wi].k === "rep" ? ", reporting to a government" : ""}.`]));
+    linkKey("#f1", "#f1-key", n => this.sq.attr("stroke-width", d => n != null && top[+n - 1] === d ? 3 : 1.2));
+    // the headline above the map
+    const counted = this.fs.filter(d => live(d.st[wi])), tot = d3.sum(counted, d => d.st[wi].h), rep = d3.sum(counted.filter(d => d.st[wi].k === "rep"), d => d.st[wi].h), reach = this.cs.filter(d => d.v > 0).length;
+    d3.select("#f1-date").text("Frontier computing power near each county");
+    d3.select("#f1-share").html("");
+    this.stateLine();
+  },
+  cycle(k) { if (!this.cs || this.zs) return; this.when = F1_WHEN[(F1_WHEN.findIndex(w => w[0] === this.when) + 1) % F1_WHEN.length][0]; d3.selectAll("#f1-when button").classed("on", d => d[0] === this.when); this.update(true); },
 };
+
+
 
 /* ================================================================
    Aerial view. Archived satellite imagery of two of the largest sites,
@@ -238,38 +308,80 @@ const F1 = {
    Imagery: Esri World Imagery Wayback (Maxar, Earthstar Geographics).
    ================================================================ */
 const SAT_SITES = [
-  { key: "abilene", name: "OpenAI Stargate Abilene", place: "Abilene, Texas", lat: 32.5005, lon: -99.778, z: 16, before: [11475, "January 2023"], after: [3692, "November 2026"] },
-  { key: "carlisle", name: "Anthropic-Amazon New Carlisle", place: "New Carlisle, Indiana", lat: 41.6879, lon: -86.4696, z: 15, before: [11475, "January 2023"], after: [3692, "November 2026"] }];
+  { key: "abilene", name: "OpenAI Stargate Abilene", short: "Abilene", place: "Abilene, Texas", lat: 32.5005, lon: -99.778, z: 16, facs: ["OpenAI Stargate Abilene"] },
+  { key: "carlisle", name: "Anthropic-Amazon New Carlisle", short: "New Carlisle", place: "New Carlisle, Indiana", lat: 41.6879, lon: -86.4696, z: 15, facs: ["Anthropic-Amazon New Carlisle"] },
+  { key: "pryor", name: "Google Pryor", short: "Pryor", place: "Pryor, Oklahoma", lat: 36.2445, lon: -95.327, z: 15, facs: ["Google Pryor (North)"] },
+  { key: "newalbany", name: "New Albany cluster", short: "New Albany", place: "New Albany, Ohio", lat: 40.0665, lon: -82.7598, z: 15, facs: ["Meta Prometheus", "Google New Albany", "AWS New Albany"] },
+  { key: "fairwater", name: "Microsoft Fairwater Wisconsin", short: "Fairwater", place: "Mount Pleasant, Wisconsin", lat: 42.6735, lon: -87.901, z: 16, facs: ["Microsoft Fairwater Wisconsin"] },
+  { key: "colossus", name: "xAI Colossus 1", short: "Colossus 1", place: "Memphis, Tennessee", lat: 35.0604, lon: -90.1557, z: 16, facs: ["Colossus 1"] }];
+// the sites' computing power today, their operators, and the earliest date any of them crossed the former threshold
+const satStats = s => { const fs = s.facs.map(n => D.facilities.find(q => q.name === n)).filter(Boolean), cr = fs.map(f => f.cross).filter(Boolean).sort()[0];
+  return { h: d3.sum(fs, f => capAt(f, new Date(2026, 10, 1))[0]), ops: [...new Set(fs.map(ownName))].join(", "), cross: cr }; };
+// the Wayback releases in which each site's imagery changed, found by comparing tiles release by release from June 2021
+const SAT_FRAMES = {"abilene": [[48376, "2021-06-09"], [26120, "2021-12-21"], [44988, "2022-10-12"], [25982, "2023-06-13"], [56102, "2023-12-07"], [49849, "2024-11-18"], [64001, "2026-02-26"]], "carlisle": [[48376, "2021-06-09"], [42663, "2022-01-12"], [57965, "2023-02-23"], [25982, "2023-06-13"], [60013, "2024-03-07"], [16453, "2024-12-12"], [64001, "2026-02-26"], [22869, "2026-03-26"]], "pryor": [[48376, "2021-06-09"], [26120, "2021-12-21"], [44988, "2022-10-12"], [25982, "2023-06-13"], [56102, "2023-12-07"], [49849, "2024-11-18"], [64001, "2026-02-26"]], "newalbany": [[48376, "2021-06-09"], [42663, "2022-01-12"], [57965, "2023-02-23"], [25982, "2023-06-13"], [60013, "2024-03-07"], [36557, "2025-01-30"], [49999, "2025-07-31"], [64001, "2026-02-26"]], "fairwater": [[48376, "2021-06-09"], [5314, "2022-05-18"], [46399, "2023-05-03"], [1034, "2023-10-11"], [25285, "2025-05-29"]], "colossus": [[48376, "2021-06-09"], [10321, "2022-03-16"], [17825, "2022-08-10"], [25982, "2023-06-13"], [48925, "2025-06-26"], [32246, "2026-06-30"]]};
+// Esri Wayback tiles covering a W x H window centred on a site, as one absolutely positioned layer
+function satLayer(wrap, s, W, H, z, rel, cls) {
+  const n = 2 ** z, lr = s.lat * Math.PI / 180, cx = (s.lon + 180) / 360 * n * 256, cy = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n * 256;
+  const x0 = cx - W / 2, y0 = cy - H / 2, L = wrap.append("div").attr("class", "sat-layer " + cls);
+  for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + W) / 256); tx++) for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + H) / 256); ty++)
+    L.append("img").attr("alt", "").attr("draggable", "false").attr("src", `https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${rel}/${z}/${ty}/${tx}`).style("left", (tx * 256 - x0) + "px").style("top", (ty * 256 - y0) + "px");
+  return L;
+}
+const satDate = d => new Date(d + "T00:00:00"), satMon = d3.timeFormat("%b %Y");
 const SAT = {
+  // before and after: the ground in 2021 left of the line, the latest image right of it. Opening a site sweeps the line across to reveal
+  // what was built; play tours all six sites that way. The six sites sit as previews beside the image
   init() {
     this.site = SAT_SITES[0]; this.frac = 0.5;
-    seg("sat-site", SAT_SITES.map(s => [s.key, s.name.replace("Anthropic-Amazon ", "").replace("OpenAI ", "")]), this.site.key, k => { this.site = SAT_SITES.find(s => s.key === k); this.draw(); });
-    responsive("#sat-wrap", w => { this.W = w; this.draw(); });
+    d3.select("#sat-play").html(PLAY).on("click", () => { this.touched = true; this.timer ? this.stop() : this.play(); });
+    responsive("#sat-wrap", w => { this.W = w; this.draw(); this.side(); });
   },
+  frames(s) { return SAT_FRAMES[s.key]; },
   draw() {
-    const W = this.W, H = Math.round(W * 0.56), s = this.site, wrap = d3.select("#sat-wrap").style("height", H + "px").html("");
-    const n = 2 ** s.z, lr = s.lat * Math.PI / 180, cx = (s.lon + 180) / 360 * n * 256, cy = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n * 256;
-    const x0 = cx - W / 2, y0 = cy - H / 2, tx0 = Math.floor(x0 / 256), ty0 = Math.floor(y0 / 256), tx1 = Math.floor((x0 + W) / 256), ty1 = Math.floor((y0 + H) / 256);
-    const layer = (rel, cls) => { const L = wrap.append("div").attr("class", "sat-layer " + cls);
-      for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) L.append("img").attr("alt", "").attr("draggable", "false").attr("src", `https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${rel}/${s.z}/${ty}/${tx}`).style("left", (tx * 256 - x0) + "px").style("top", (ty * 256 - y0) + "px");
-      return L; };
-    layer(s.before[0], "before"); const after = layer(s.after[0], "after");
-    const mpp = 156543.03 * Math.cos(lr) / n, bar = 500 / mpp, ov = wrap.append("svg").attr("class", "sat-ov").attr("width", W).attr("height", H);
-    const lb = { attr: () => lb }, la = lb;
-    const sn = W < 560, fy = sn ? 18 : 0, foot = d3.select("#sat-foot").html(""), fs = foot.append("svg").attr("width", W).attr("height", 30 + fy).attr("viewBox", `0 0 ${W} ${30 + fy}`);
-    fs.append("text").attr("class", "ax").attr("x", 0).attr("y", 14).text(`← ${s.before[1]}`);
-    fs.append("text").attr("class", "ax").attr("x", W).attr("y", 14).attr("text-anchor", "end").text(`${s.after[1]} →`);
-    fs.append("rect").attr("x", W / 2 - bar / 2).attr("y", 8 + fy).attr("width", bar).attr("height", 3).attr("fill", INK);
-    [W / 2 - bar / 2, W / 2 + bar / 2].forEach(x => fs.append("rect").attr("x", x - 0.75).attr("y", 5 + fy).attr("width", 1.5).attr("height", 9).attr("fill", INK));
-    fs.append("text").attr("class", "ax").attr("x", W / 2).attr("y", 27 + fy).attr("text-anchor", "middle").text("500 m");
-    const f = D.facilities.find(q => q.name === s.name), [h] = f ? capAt(f, new Date(2026, 10, 1)) : [0];
-    d3.select("#sat-name").text(s.place);
+    const W = this.W, narrow = W < 560, H = (this.H = Math.round(W * (narrow ? 0.62 : 0.52))), s = this.site, F = this.frames(s), wrap = d3.select("#sat-wrap").style("height", H + "px").html("");
+    satLayer(wrap, s, W, H, s.z, F[0][0], "before");
+    const after = satLayer(wrap, s, W, H, s.z, F[F.length - 1][0], "after");
     const handle = wrap.append("div").attr("class", "sat-handle").html('<i></i><b><svg viewBox="-15 -15 30 30"><circle r="13" fill="#fff" stroke="#121317" stroke-width="2"/><path d="M-8,0l4.5,-4.5v9zM8,0l-4.5,-4.5v9z" fill="#121317"/></svg></b>');
-    const set = fr => { this.frac = Math.max(0, Math.min(1, fr)); const X = this.frac * W; after.style("clip-path", `inset(0 0 0 ${X}px)`); handle.style("left", X + "px"); };
-    wrap.call(d3.drag().on("start drag", ev => set(ev.x / W))); wrap.on("click", ev => set(d3.pointer(ev)[0] / W)); this.setFrac = set;
-    set(this.frac);
+    this.setFrac = f => { this.frac = Math.max(0, Math.min(1, f)); const X = this.frac * W; after.style("clip-path", `inset(0 0 0 ${X}px)`); handle.style("left", X + "px"); };
+    wrap.call(d3.drag().on("start drag", ev => { this.touched = true; this.stop(); d3.select(wrap.node()).interrupt("sweep"); this.setFrac(ev.x / W); }));
+    this.setFrac(this.frac);
+    const foot = d3.select("#sat-foot").html(""), fs = foot.append("svg").attr("width", W).attr("height", 24).attr("viewBox", `0 0 ${W} 24`);
+    fs.append("text").attr("class", "ax").attr("x", 0).attr("y", 16).text(`← ${d3.timeFormat("%B %Y")(satDate(F[0][1]))}`);
+    fs.append("text").attr("class", "ax").attr("x", W).attr("y", 16).attr("text-anchor", "end").text(`${d3.timeFormat("%B %Y")(satDate(F[F.length - 1][1]))} →`);
+    liveTitle("#sat-date", "Previewing site", s.name);
   },
+  // the six sites as previews: the latest image of each, in a column beside the main image (a row beneath it on phones)
+  side() {
+    // the six sites as a row of previews beneath the image, spanning its full width
+    const box = d3.select("#sat-side").html("").style("height", null), cols = innerWidth <= 560 ? 3 : 6, gap = innerWidth <= 560 ? 8 : 12, tw = Math.floor((this.W - gap * (cols - 1)) / cols), th = Math.round(tw * 0.64);
+    box.style("grid-template-columns", `repeat(${cols}, ${tw}px)`).style("gap", gap + "px");
+    const b = box.selectAll("button").data(SAT_SITES).join("button").attr("class", "sat-pv").classed("on", d => d === this.site).attr("aria-label", d => d.name).on("click", (e, d) => { this.touched = true; this.stop(); this.open(d, 0.5); });
+    b.each(function (d) { const q = d3.select(this), im = q.append("div").attr("class", "sat-mini").style("width", tw + "px").style("height", th + "px"), F = SAT_FRAMES[d.key];
+      satLayer(im, d, tw, th, d.z - 1, F[0][0], "before"); satLayer(im, d, tw, th, d.z - 1, F[F.length - 1][0], "after").style("clip-path", `inset(0 0 0 ${tw / 2}px)`);
+      im.append("i").attr("class", "sat-mini-div"); q.append("span").attr("class", "sat-pv-n").text(d.short); });
+  },
+  // open a site: draw it with the line at the right edge (all 2021), then sweep the line to f1, revealing the build-out
+  open(d, f1, then) {
+    this.site = d; this.frac = 1; this.draw(); d3.selectAll("#sat-side button").classed("on", q => q === d);
+    const node = d3.select("#sat-wrap").node();
+    if (reduceMotion) { this.setFrac(f1); if (then) then(); return; }
+    d3.select(node).interrupt("sweep").transition("sweep").delay(350).duration(1600).ease(d3.easeCubicInOut).tween("f", () => { const i = d3.interpolate(1, f1); return t => this.setFrac(i(t)); }).on("end", () => then && then());
+  },
+  play() {
+    d3.select("#sat-play").html(PAUSE).attr("aria-label", "Pause");
+    let i = SAT_SITES.indexOf(this.site); const start = i;
+    const next = first => { if (!this.timer) return; if (!first) i = (i + 1) % SAT_SITES.length; if (!first && i === start) return this.stop();
+      this.open(SAT_SITES[i], 0, () => { this.timer = this.timer && d3.timeout(() => next(false), 1500); }); };
+    this.timer = true; next(true);
+  },
+  stop() { if (this.timer && this.timer.stop) this.timer.stop(); this.timer = null; d3.select("#sat-play").html(PLAY).attr("aria-label", "Play"); },
 };
+
+
+
+
+
+
 
 /* ================================================================
    Figure: every facility that crossed the former threshold, placed at
@@ -285,42 +397,37 @@ const F2 = {
     this.tot = this.mon.map(m => ({ m, v: d3.sum(D.facilities, f => { const [h, p] = capAt(f, m); return p >= 1e20 ? h : 0; }), r: d3.sum(D.facilities, f => { const [h, p] = capAt(f, m); return covered(f, m, p) ? h : 0; }) }));
     seg("f2-size", [["now", "Size today"], ["then", "Size when it crossed"]], this.size, v => { this.size = v; this.layout(true); });
     responsive("#f2-wrap", w => this.draw(w));
-    legend("#f2-legend", [{ type: "ring", color: R(0.8), label: "Facility, sized by computing power" }, { type: "dot", color: INK, label: "Crossed while reporting was required" }, { type: "ramp", color: `linear-gradient(90deg, ${R(0.12)}, ${R(0.5)})`, label: "Computing power not reporting" }, { type: "sq", color: INK, label: "Computing power reporting" }]);
+    legend("#f2-legend", [{ type: "ring", color: R(0.8), label: "Facility, sized by computing power" }, { type: "dot", color: INK, label: "Crossed while reporting was required" }, { type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => R(0.03 + 0.5 * t)).join(",")})`, label: "Where computing power crossed" }]);
   },
   draw(W) {
     // two panels on one time axis: each facility on the day it crossed (above), and the computing power above the threshold (below)
-    const narrow = W < 640, ml = narrow ? 40 : 54, mr = narrow ? 50 : 62, top = 40, hB = narrow ? 250 : 300, gap = 34, hA = narrow ? 130 : 160, H = top + hB + gap + hA + 44, svg = sized("f2", W, H);
+    const narrow = W < 640, ml = narrow ? 50 : 64, mr = narrow ? 50 : 62, top = 40, hB = narrow ? 320 : 400, gap = 0, hA = 0, H = top + hB + 56, svg = sized("f2", W, H);
     const x = d3.scaleTime().domain([new Date(2024, 3, 1), NOW]).range([ml, W - mr]), yA0 = top + hB + gap, yA1 = yA0 + hA;
-    const ya = d3.scaleLinear().domain([0, d3.max(this.tot, d => d.v)]).nice(3).range([yA1, yA0]);
+    const ya = d3.scaleLinear().domain([0, d3.max(this.tot, d => d.v) * 1.06]).range([yA1, yA0]);
     Object.assign(this, { svg, x, ya, narrow, top, hB, yA0, yA1, cy: top + hB / 2 });
     const defs = svg.append("defs"), rg = defs.append("radialGradient").attr("id", "f2g");
     [[0, R(0.85), 0.42], [0.6, R(0.65), 0.14], [1, R(0.5), 0]].forEach(([o, c, op]) => rg.append("stop").attr("offset", o).attr("stop-color", c).attr("stop-opacity", op));
     const ag = defs.append("linearGradient").attr("id", "f2a").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 1); ag.append("stop").attr("offset", 0).attr("stop-color", R(0.5)).attr("stop-opacity", 0.38); ag.append("stop").attr("offset", 1).attr("stop-color", R(0.12)).attr("stop-opacity", 0.06);
     const [X0, X1] = x.range();
-    // panel titles, in the axis type
-    // lower panel: gridlines, then reporting (black) under not reporting (crimson)
-    ya.ticks(3).forEach(v => { if (!v) return; svg.append("line").attr("class", "grid").attr("x1", X0).attr("x2", X1).attr("y1", ya(v)).attr("y2", ya(v)); svg.append("text").attr("class", "ax").attr("x", X0 - 8).attr("y", ya(v)).attr("dy", "0.32em").attr("text-anchor", "end").text(fmtH(v)); });
-    const ar = d3.area().x(d => x(d.m)).curve(d3.curveMonotoneX);
-    svg.append("path").attr("d", ar.y0(d => ya(d.r)).y1(d => ya(d.v))(this.tot)).attr("fill", "url(#f2a)");
-    svg.append("path").attr("d", d3.line().x(d => x(d.m)).y(d => ya(d.v)).curve(d3.curveMonotoneX)(this.tot)).attr("fill", "none").attr("stroke", R(0.62)).attr("stroke-width", 1.6);
-    svg.append("path").attr("d", d3.area().x(d => x(d.m)).y0(yA1).y1(d => ya(d.r)).curve(d3.curveMonotoneX)(this.tot)).attr("fill", INK).attr("opacity", 0.85);
-    // shared time axis
+    // time axis
     svg.append("line").attr("x1", X0).attr("x2", X1).attr("y1", yA1 + 0.5).attr("y2", yA1 + 0.5).attr("stroke", G2);
     d3.timeMonth.range(x.domain()[0], NOW, 3).forEach(d => svg.append("line").attr("x1", x(d)).attr("x2", x(d)).attr("y1", yA1).attr("y2", yA1 + (d.getMonth() ? 4 : 8)).attr("stroke", G2));
-    [2025, 2026].forEach(yv => svg.append("text").attr("class", "ax").attr("x", x(new Date(yv, 0, 1))).attr("y", yA1 + 34).attr("text-anchor", "middle").text(yv));
-    svg.append("line").attr("x1", X0).attr("x2", X1).attr("y1", top + hB + 0.5).attr("y2", top + hB + 0.5).attr("stroke", G1);
+    [2025, 2026].forEach(yv => svg.append("text").attr("class", "ax").attr("x", x(new Date(yv, 0, 1))).attr("y", yA1 + 24).attr("text-anchor", "middle").text(yv));
+    axTitles(svg, { x: "Date the facility crossed the threshold", xAt: [(X0 + X1) / 2, yA1 + 46], y: "Facilities, sized by computing power", yAt: [8, top, top + hB] });
     // the revocation, through both panels, numbered and explained in the key
     { const xr = x(EO[1]); svg.append("line").attr("x1", xr).attr("x2", xr).attr("y1", top + 6).attr("y2", yA1).attr("stroke", INK).attr("stroke-width", 0.9).attr("stroke-dasharray", "2 4").attr("opacity", 0.6); chartMark(svg, xr, top + 6, xr + 18, top - 14); }
-    chartKey("#f2-key", "US reporting duty revoked, 20 January 2025.", "Facilities to the left of the line crossed the threshold while it applied; the nine in black reported. Below, the black band of reporting compute ends there, while the crimson wash keeps growing.");
+    chartKey("#f2-key", "US reporting duty revoked, 20 January 2025.", "Facilities to the left of the line crossed the threshold while it applied; the nine in black reported. None to the right has had to.");
     // upper panel: the facilities
-    this.glow = svg.append("g").style("pointer-events", "none").selectAll("circle").data(this.fs).join("circle").attr("fill", "url(#f2g)").style("mix-blend-mode", "multiply");
+    this.dimg = svg.append("image").attr("x", X0).attr("y", top).attr("width", X1 - X0).attr("height", hB).attr("preserveAspectRatio", "none").style("pointer-events", "none");
+    this.diso = svg.append("g").attr("transform", `translate(${X0},${top})`).attr("fill", "none").attr("stroke", R(0.75)).attr("stroke-opacity", 0.35).style("pointer-events", "none");
+    this.glow = d3.selectAll([]);
     this.dots = svg.append("g").attr("class", "f2-dots").selectAll("circle").data(this.fs).join("circle").style("cursor", "pointer").attr("stroke-width", 1.4)
       .on("mousemove", (ev, d) => { this.focus(d.op); showTip(ev, `<b>${d.f.name}</b><div class="t-muted">${d.op} · ${d.f.country}</div>${trow("Crossed the threshold", d3.timeFormat("%-d %b %Y")(d.dt))}${trow("Computing power then", fmtH(d.h0) + " H100e")}${trow("Computing power today", fmtH(d.h1) + " H100e")}${trow("Reported to a government", d.rep ? "yes, until January 2025" : "no")}`); })
       .on("mouseleave", () => { this.focus(null); hideTip(); });
     this.labs = svg.append("g").style("pointer-events", "none");
     // readout where the slider meets the lower panel
     this.rd = svg.append("g").style("pointer-events", "none");
-    this.rdDot = this.rd.append("circle").attr("r", 4.5).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 2);
+    this.rdDot = this.rd.attr("display", "none").append("circle").attr("r", 4.5).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 2);
     this.rdT = { attr() { return this; }, text() { return this; } };
     // the slider: a line through both panels, a date pill on top, the handle on the axis; drawn like Figure 9's
     const at = px => x.invert(Math.max(X0, Math.min(X1, px)));
@@ -344,7 +451,8 @@ const F2 = {
     ns.forEach(n => { n.y = Math.max(top + n.r + 14, Math.min(top + hB - n.r - 6, n.y)); n.d.n = n; });
     const dur = anim && !reduceMotion ? 700 : 0, tr = q => dur ? q.transition().duration(dur).ease(d3.easeCubicInOut) : q;
     tr(this.glow).attr("cx", d => d.n.x).attr("cy", d => d.n.y).attr("r", d => d.n.r * 1.45);
-    tr(this.dots).attr("cx", d => d.n.x).attr("cy", d => d.n.y).attr("r", d => d.n.r).attr("fill", d => d.rep ? INK : "rgba(255,255,255,0.6)").attr("stroke", d => d.rep ? "#fff" : R(0.8));
+    tr(this.dots).attr("cx", d => d.n.x).attr("cy", d => d.n.y).attr("r", d => d.n.r).attr("fill", d => d.rep ? INK : "rgba(255,255,255,0.5)").attr("stroke", d => d.rep ? "#fff" : R(0.85)).attr("stroke-width", d => d.rep ? 1.4 : 1.6);
+    this._gmax = d3.max(this.grid(() => true)); this._sk = null; this.surf();
     this.labs.selectAll("*").remove();
     const short = n => n.replace(/^(OpenAI Stargate|Anthropic-Amazon|Meta|xAI|Google|Microsoft|AWS|Oracle) /, "");
     const show = () => this.fs.filter(d => d.n.r >= (narrow ? 17 : 25)).forEach(d => { const n = d.n, nm = short(d.f.name); if (nm.length * 6.2 > n.r * 2 - 6) return;
@@ -353,15 +461,30 @@ const F2 = {
   count(t) {
     const { x, ya } = this; t = new Date(Math.max(+x.domain()[0], Math.min(+NOW, +t))); this.t = t;
     const k = this.fs.filter(d => d.dt <= t).length, px = x(t), lbl = `◀  ${mdate(t)}  ▶`, pw = lbl.length * 7.4 + 28;
-    this.hd.attr("transform", `translate(${px},0)`); d3.select("#f2-size-name").text(`${k} facilities above the threshold`);
+    this.hd.attr("transform", `translate(${px},0)`); liveTitle("#f2-size-name", `Above the threshold by ${mdate(t)}`, `${k} facilities`);
     this.pillR.attr("x", -pw / 2).attr("width", pw); this.pillT.attr("x", 0).text(lbl);
     // the computing power at the slider's date
     const i = d3.bisector(d => d.m).right(this.tot, t) - 1, d = this.tot[Math.max(0, i)], yy = ya(d.v), right = px < x.range()[1] - 150;
     this.rdDot.attr("cx", px).attr("cy", yy);
     this.rdT.attr("x", px + (right ? -10 : -10)).attr("y", Math.max(this.yA0 + 6, yy - 14)).attr("text-anchor", "end").text(`${fmtH(d.v)} H100e${d.r > 0 ? `, ${fmtH(d.r)} reporting` : ""}`);
-    this.dots.attr("opacity", q => this.keyOn ? (q.rep ? 1 : 0.18) : q.dt <= t && (!this.op || q.op === this.op) ? 1 : 0.12); this.glow.attr("opacity", q => q.dt <= t ? 1 : 0.08);
+    this.dots.attr("opacity", q => this.keyOn ? (q.rep ? 1 : 0.18) : q.dt <= t && (!this.op || q.op === this.op) ? 1 : 0.12); this.surf();
   },
-  focus(op) { this.op = op; const t = this.t || NOW; this.dots.attr("opacity", d => d.dt <= t && (!op || d.op === op) ? 1 : 0.12); this.glow.attr("opacity", d => d.dt <= t && (!op || d.op === op) ? 1 : 0.08); },
+  grid(keep) {
+    const [X0, X1] = this.x.range(), cell = 3, gw = Math.ceil((X1 - X0) / cell), gh = Math.ceil(this.hB / cell), sig = (this.narrow ? 12 : 17) / cell, rad = Math.ceil(sig * 3), ker = d3.range(-rad, rad + 1).map(i => Math.exp(-(i * i) / (2 * sig * sig))), G = new Float32Array(gw * gh);
+    this.fs.forEach(d => { if (!d.n || !keep(d)) return; const wt = d.n.r * d.n.r, cx = Math.round((d.n.x - X0) / cell), cy = Math.round((d.n.y - this.top) / cell);
+      for (let dy = -rad; dy <= rad; dy++) { const yy = cy + dy; if (yy < 0 || yy >= gh) continue; for (let dx = -rad; dx <= rad; dx++) { const xx = cx + dx; if (xx < 0 || xx >= gw) continue; G[yy * gw + xx] += wt * ker[dy + rad] * ker[dx + rad]; } } });
+    G.gw = gw; G.gh = gh; G.cell = cell; return G;
+  },
+  surf() {
+    if (!this.dimg) return; const t = this.t || NOW, keep = d => d.dt <= t && (!this.op || d.op === this.op), key = this.fs.filter(keep).length + "|" + this.size + "|" + (this.op || "");
+    if (key === this._sk) return; this._sk = key;
+    const G = this.grid(keep), { gw, gh, cell } = G, gmax = this._gmax || 1, cv = document.createElement("canvas"); cv.width = gw; cv.height = gh; const ctx = cv.getContext("2d"), im = ctx.createImageData(gw, gh);
+    for (let i = 0; i < G.length; i++) { const v = Math.pow(Math.min(1, G[i] / gmax), 0.6); if (v < 0.03) continue; const c = d3.rgb(R(0.03 + 0.5 * v)); im.data[i * 4] = c.r; im.data[i * 4 + 1] = c.g; im.data[i * 4 + 2] = c.b; im.data[i * 4 + 3] = Math.round(255 * Math.min(1, v * 1.8) * 0.75); }
+    ctx.putImageData(im, 0, 0); this.dimg.attr("href", cv.toDataURL());
+    const proj = d3.geoPath(d3.geoTransform({ point(px, py) { this.stream.point(px * cell, py * cell); } }));
+    this.diso.selectAll("path").data(d3.contours().size([gw, gh]).thresholds(d3.range(1, 7).map(k => gmax * Math.pow(k / 7, 1.6)))(G)).join("path").attr("d", proj).attr("stroke-width", 0.8);
+  },
+  focus(op) { this.op = op; this.surf(); const t = this.t || NOW; this.dots.attr("opacity", d => d.dt <= t && (!op || d.op === op) ? 1 : 0.12); this.glow.attr("opacity", d => d.dt <= t && (!op || d.op === op) ? 1 : 0.08); },
 };
 
 /* ---------------- shared isometric drawing helpers for the illustrations ---------------- */
@@ -434,10 +557,16 @@ const CLU = {
     // racks: shadows, cabinets, server faces with crimson status lights
     const racks = part("racks");
     for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) shadow(racks, X0 + c * RX, Y0 + r * RY, 1.85, 1.5);
-    for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) { const x = X0 + c * RX, y = Y0 + r * RY, q = racks.append("g");
+    for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) { const x = X0 + c * RX, y = Y0 + r * RY, q = racks.append("g"), yf = y + 1.5;
+      if (c === 0) { const sx = X0 - 1.75; const sq = racks.insert("g", () => q.node()); shadow(sq, sx, y, 1.4, 1.5); box(sq, sx, y, 0, 1.4, 1.5, 4.8, [WG.w4, "#3a3632", "#2a2724"]);
+        for (let u = 0; u < 12; u++) for (let k = 0; k < 5; k++) { const c0 = P(sx + 0.2 + k * 0.25, yf, 0.35 + u * 0.36); sq.append("circle").attr("cx", c0[0]).attr("cy", c0[1]).attr("r", 0.6).attr("fill", (u * 5 + k + r) % 7 === 0 ? R(0.5) : (u + k) % 3 ? "#cfc8bf" : "#fff"); } }
       box(q, x, y, 0, 1.85, 1.5, 4.8, [WG.w3, rackFront, rackSide]);
-      for (let t = 0; t < 9; t++) { const z = 0.4 + t * 0.48; line(q, [x + 0.15, y + 1.5, z], [x + 1.7, y + 1.5, z], t % 3 === 2 ? WG.w7 : WG.w6, 2.4);
-        const a = P(x + 0.32, y + 1.5, z), b = P(x + 0.52, y + 1.5, z); q.append("circle").attr("cx", a[0]).attr("cy", a[1]).attr("r", 0.95).attr("fill", t % 4 === 0 ? "#fff" : R(0.45)); if (t % 2) q.append("circle").attr("cx", b[0]).attr("cy", b[1]).attr("r", 0.8).attr("fill", R(0.25)); }
+      for (let u = 0; u < 4; u++) { const z0 = 0.22 + u * 0.95;
+        q.append("path").attr("d", poly([[x + 0.13, yf, z0], [x + 1.56, yf, z0], [x + 1.56, yf, z0 + 0.86], [x + 0.13, yf, z0 + 0.86]])).attr("fill", WG.w7).attr("stroke", WG.w8).attr("stroke-width", 0.4);
+        for (let f = 0; f < 4; f++) { const c0 = P(x + 0.45 + f * 0.31, yf, z0 + 0.5); q.append("circle").attr("cx", c0[0]).attr("cy", c0[1]).attr("r", 1.2).attr("fill", WG.w5).attr("stroke", WG.w8).attr("stroke-width", 0.3); }
+        const l0 = P(x + 0.24, yf, z0 + 0.2); q.append("circle").attr("cx", l0[0]).attr("cy", l0[1]).attr("r", 0.8).attr("fill", (u + c + r) % 5 === 0 ? "#fff" : R(0.5)); }
+      for (let k = 0; k < 2; k++) { const z0 = 4.12 + k * 0.28; line(q, [x + 0.15, yf, z0], [x + 1.5, yf, z0], "#2a2724", 2.6);
+        for (let pp = 0; pp < 6; pp++) { const c0 = P(x + 0.3 + pp * 0.22, yf, z0); q.append("circle").attr("cx", c0[0]).attr("cy", c0[1]).attr("r", 0.5).attr("fill", (pp + k + r + c) % 3 ? R(0.35) : "#fff"); } }
       const a1 = P(x + 1.62, y + 1.5, 0.3), a2 = P(x + 1.62, y + 1.5, 4.5); q.append("line").attr("x1", a1[0]).attr("y1", a1[1]).attr("x2", a2[0]).attr("y2", a2[1]).attr("stroke", R(0.45)).attr("stroke-width", 1.6).attr("stroke-linecap", "round").attr("opacity", 0.85); }
     // hot-aisle containment: translucent panels capping the aisle behind each pair of rows
     const cool = part("cool");
@@ -449,10 +578,16 @@ const CLU = {
     line(cool, [X0 + NC * RX + 1.2, Y0 + 1.85, 0.1], [X0 + NC * RX + 1.2, Y0 + (NR - 1) * RY + 1.85, 0.1], R(0.55), 3.2);
     line(cool, [X0 + NC * RX + 1.2, Y0 + 1.85, 0.1], [37.5, Y0 + 1.85, 0.1], R(0.55), 3.2);
     for (let i = 0; i < 4; i++) { shadow(cool, 37.5, 1.5 + i * 3.2, 2.8, 2.6, 0.12); box(cool, 37.5, 1.5 + i * 3.2, 0, 2.8, 2.6, 1.7, [WG.w0, WG.w2, WG.w3]); [0.9, 2].forEach(dx => { const c = P(37.5 + dx, 2.8 + i * 3.2, 1.7); cool.append("ellipse").attr("cx", c[0]).attr("cy", c[1]).attr("rx", 7).attr("ry", 4).attr("fill", WG.w4); cool.append("ellipse").attr("cx", c[0]).attr("cy", c[1]).attr("rx", 2).attr("ry", 1.2).attr("fill", WG.w6); }); }
+    const fence = (a, b) => { line(power, [a[0], a[1], 0.95], [b[0], b[1], 0.95], WG.w5, 0.7); line(power, [a[0], a[1], 0.45], [b[0], b[1], 0.45], WG.w4, 0.5);
+      const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.8); for (let k = 0; k <= n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; line(power, [x, y, 0], [x, y, 0.95], WG.w5, 0.6); } };
+    fence([37.2, 15], [40.5, 15]); fence([37.2, 15], [37.2, 23.9]);
     for (let i = 0; i < 3; i++) { shadow(power, 37.8, 15.5 + i * 2.8, 2.1, 2, 0.14); box(power, 37.8, 15.5 + i * 2.8, 0, 2.1, 2, 1.7, [R(0.3), R(0.52), R(0.68)]); const f = P(38.85, 16.5 + i * 2.8, 1.7); for (let k = -2; k <= 2; k++) power.append("line").attr("x1", f[0] + k * 3).attr("x2", f[0] + k * 3).attr("y1", f[1] - 4).attr("y2", f[1] + 4).attr("stroke", R(0.2)).attr("stroke-width", 0.8); }
+    fence([40.5, 15], [40.5, 23.9]); fence([37.2, 23.9], [40.5, 23.9]);
     const t0 = P(40.8, 25, 0), t1 = P(40.8, 25, 5.4); power.append("path").attr("d", `M${t0[0] - 7},${t0[1]}L${t1[0]},${t1[1]}L${t0[0] + 7},${t0[1]}M${t1[0] - 9},${t1[1] + 8}H${t1[0] + 9}M${t1[0] - 6},${t1[1] + 16}H${t1[0] + 6}`).attr("stroke", WG.w6).attr("fill", "none");
     [-8, 8].forEach(dx => power.append("path").attr("d", `M${t1[0] + dx},${t1[1] + 8}Q${t1[0] + dx + 40},${t1[1] + 46} ${t1[0] + dx + 92},${t1[1] + 80}`).attr("stroke", WG.w5).attr("fill", "none").attr("stroke-width", 0.8));
     cool.selectAll("path").filter(function () { return this.getAttribute("stroke") === R(0.55); }).classed("flow", true);
+    [0, 2].forEach(r => { const ym = Y0 + r * RY + 2.85; for (let c = 0; c < NC; c++) for (let k = 0; k < 2; k++) { const h = P(X0 + c * RX + 0.6 + k * 0.9, ym + (k ? 0.5 : -0.5), 5.25);
+      cool.append("path").attr("class", "heat").attr("d", `M${h[0] - 3},${h[1]}q1.5,-2.4 3,0t3,0`).attr("stroke", R(0.45)).attr("stroke-width", 0.9).attr("fill", "none").style("animation-delay", `${-((c * 0.53 + k * 1.1 + r * 0.3) % 2.6).toFixed(2)}s`); } });
     power.selectAll("path").filter(function () { return this.getAttribute("stroke") === WG.w5 && +this.getAttribute("stroke-width") < 1; }).classed("flow flow-p", true);
     // network: overhead fabric trays with cable drops to every rack, joined at a spine
     const net = part("net");
@@ -460,6 +595,9 @@ const CLU = {
       for (let c = 0; c < NC; c++) { const p = P(X0 + c * RX + 0.92, y, 6.6), q2 = P(X0 + c * RX + 0.92, y, 4.8); net.append("path").attr("d", `M${p[0]},${p[1]}C${p[0] + 3},${(p[1] + q2[1]) / 2} ${q2[0] - 3},${(p[1] + q2[1]) / 2} ${q2[0]},${q2[1]}`).attr("stroke", INK).attr("stroke-width", 0.8).attr("fill", "none"); }
       line(net, [X0 + NC * RX + 0.4, y, 6.6], [X0 + NC * RX + 1.8, y, 6.6], INK, 2.4); }
     line(net, [X0 + NC * RX + 1.8, Y0 + 0.75, 6.6], [X0 + NC * RX + 1.8, Y0 + (NR - 1) * RY + 0.75, 6.6], INK, 4);
+    for (let r = 0; r < NR; r++) { const y = Y0 + r * RY + 0.75; line(net, [X0 - 1.05, y, 4.8], [X0 - 1.05, y, 6.6], INK, 1.6); line(net, [X0 - 1.05, y, 6.6], [X0 - 0.4, y, 6.6], INK, 2.4);
+      [0, 1].forEach(k => line(net, k ? [X0 + NC * RX + 1.8, y, 6.6] : [X0 - 1.05, y, 6.6], k ? [X0 - 1.05, y, 6.6] : [X0 + NC * RX + 1.8, y, 6.6], R(0.62), 3.2).classed("pkt", true).style("animation-delay", `${-(r * 0.37 + k * 0.8).toFixed(2)}s`).style("animation-duration", `${1.5 + k * 0.4}s`)); }
+    line(net, [X0 + NC * RX + 1.8, Y0 + 0.75, 6.6], [X0 + NC * RX + 1.8, Y0 + (NR - 1) * RY + 0.75, 6.6], R(0.62), 3.6).classed("pkt", true);
     // diesel generators and a fuel tank beyond the chillers, drawn in front of them
     const gen = part("power_gen");
     for (let i = 0; i < 3; i++) { const y = 2 + i * 2.9; shadow(gen, 41.3, y, 1.9, 2.3, 0.14); box(gen, 41.3, y, 0, 1.9, 2.3, 1.5, [WG.w2, WG.w4, WG.w5]);
@@ -503,38 +641,86 @@ const CLU = {
     [-72, -38, -4, 30].forEach(x => iv.append("rect").attr("x", x).attr("y", -14).attr("width", 13).attr("height", 22).attr("rx", 1.5).attr("fill", INK));
     [[58, -50], [58, 14]].forEach(([x, y]) => { iv.append("rect").attr("x", x).attr("y", y).attr("width", 26).attr("height", 26).attr("rx", 2).attr("fill", WG.w4); for (let k = 0; k < 4; k++) iv.append("rect").attr("x", x - 1 + k * 7.5).attr("y", y + 30).attr("width", 4).attr("height", 14).attr("fill", WG.w3); });
     srv.append("circle").attr("cx", cx).attr("cy", cy).attr("r", rr).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.5);
-    const focus = k => Object.entries(parts).forEach(([kk, el]) => { const on = k != null && kk.split("_")[0] === k; el.style("filter", on && kk !== "server" ? "drop-shadow(0 0 2.5px rgba(173,23,89,.55))" : null); el.transition().duration(reduceMotion ? 0 : 250).attr("opacity", k == null || on ? 1 : kk.startsWith("shell") ? 0.85 : 0.42); });
+    const evO = part("elev"), ex = 22, ey = 18, ew = 84, eh = 236, U = 220 / 42, rk = P(X0 + 0.92, Y0 + 4 * RY + 1.5, 2.4), ek = 0.82, etx = 24.5, ety = 25.8, eT = (x, y) => [etx + ek * x, ety + ek * y];
+    evO.append("circle").attr("cx", rk[0]).attr("cy", rk[1]).attr("r", 7).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.4);
+    { const st = eT(ex + ew + 8, ey + eh - 40), a = Math.atan2(rk[1] - st[1], rk[0] - st[0]); evO.append("path").attr("d", `M${st[0]},${st[1]}L${rk[0] - 7 * Math.cos(a)},${rk[1] - 7 * Math.sin(a)}`).attr("stroke", INK).attr("stroke-dasharray", "3 3"); }
+    const ev = evO.append("g").attr("transform", `translate(${etx},${ety}) scale(${ek})`);
+    ev.append("rect").attr("x", ex - 8).attr("y", ey - 8).attr("width", ew + 16).attr("height", eh + 16).attr("rx", 8).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 1.5);
+    ev.append("rect").attr("x", ex).attr("y", ey).attr("width", ew).attr("height", eh).attr("rx", 3).attr("fill", WG.w8);
+    ev.append("rect").attr("x", ex + 10).attr("y", ey + 8).attr("width", 64).attr("height", 220).attr("fill", "#2f2b27");
+    [ex + 3, ex + 76].forEach(px => { ev.append("rect").attr("x", px).attr("y", ey + 8).attr("width", 5).attr("height", 220).attr("rx", 1.5).attr("fill", R(0.55));
+      for (let k = 0; k < 24; k++) ev.append("rect").attr("x", px + 1.3).attr("y", ey + 12 + k * 9).attr("width", 2.4).attr("height", 3).attr("rx", 0.6).attr("fill", "#fff").attr("opacity", 0.85); });
+    let eu = 0; const slot = (n, draw) => { const y = ey + 8 + eu * U, h = n * U; eu += n; draw(ex + 10, y, 64, h); };
+    slot(1, (x, y, w, h) => { ev.append("rect").attr("x", x + 1).attr("y", y + 0.5).attr("width", w - 2).attr("height", h - 1).attr("fill", WG.w5); for (let k = 0; k < 16; k++) ev.append("rect").attr("x", x + 4 + k * 3.6).attr("y", y + 1.6).attr("width", 2).attr("height", 2).attr("fill", "#2f2b27"); });
+    [0, 1].forEach(j => slot(1, (x, y, w, h) => { ev.append("rect").attr("x", x + 1).attr("y", y + 0.5).attr("width", w - 2).attr("height", h - 1).attr("fill", "#1d1b19"); for (let k = 0; k < 16; k++) ev.append("rect").attr("x", x + 4 + k * 3.6).attr("y", y + 1.4).attr("width", 2.2).attr("height", 2.4).attr("fill", (k + j) % 4 ? R(0.45) : "#fff"); }));
+    slot(1, (x, y, w, h) => { ev.append("rect").attr("x", x + 1).attr("y", y + 0.5).attr("width", w - 2).attr("height", h - 1).attr("fill", WG.w6); for (let k = 0; k < 8; k++) ev.append("circle").attr("cx", x + 6 + k * 4).attr("cy", y + h / 2).attr("r", 0.9).attr("fill", k % 3 ? WG.w3 : "#fff"); });
+    slot(2, (x, y, w, h) => { ev.append("rect").attr("x", x + 1).attr("y", y + 0.5).attr("width", w - 2).attr("height", h - 1).attr("fill", WG.w7); for (let k = 0; k < 10; k++) ev.append("line").attr("x1", x + 4 + k * 6).attr("x2", x + 4 + k * 6).attr("y1", y + 2).attr("y2", y + h - 2).attr("stroke", WG.w6).attr("stroke-width", 0.6); });
+    for (let d = 0; d < 4; d++) slot(8, (x, y, w, h) => { ev.append("rect").attr("x", x + 1).attr("y", y + 0.8).attr("width", w - 2).attr("height", h - 1.6).attr("rx", 1.5).attr("fill", WG.w6);
+      ev.append("rect").attr("x", x + 3).attr("y", y + 3).attr("width", w - 6).attr("height", h - 16).attr("rx", 1).attr("fill", WG.w7);
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 9; b++) ev.append("circle").attr("cx", x + 7.5 + b * 6.1 + (a % 2) * 3).attr("cy", y + 7.5 + a * 7.6).attr("r", 2.4).attr("fill", "#3d3935").attr("stroke", WG.w5).attr("stroke-width", 0.4);
+      for (let k = 0; k < 8; k++) { ev.append("rect").attr("x", x + 3 + k * 6.6).attr("y", y + h - 11).attr("width", 5.6).attr("height", 8).attr("rx", 0.8).attr("fill", WG.w4); ev.append("circle").attr("cx", x + 5.8 + k * 6.6).attr("cy", y + h - 9.2).attr("r", 0.8).attr("fill", (k + d) % 3 ? R(0.5) : "#fff"); }
+      ev.append("circle").attr("cx", x + w - 6).attr("cy", y + h - 7).attr("r", 2).attr("fill", R(0.62)).attr("stroke", "#fff").attr("stroke-width", 0.6); });
+    slot(4, (x, y, w, h) => { for (let k = 0; k < 3; k++) ev.append("path").attr("d", `M${x + 4},${y + 4 + k * 5}Q${x + w / 2},${y + 9 + k * 5} ${x + w - 4},${y + 4 + k * 5}`).attr("stroke", k === 1 ? R(0.4) : WG.w5).attr("stroke-width", 1.4).attr("fill", "none"); });
+    const focus = k => Object.entries(parts).forEach(([kk, el]) => { const on = k != null && kk.split("_")[0] === k; el.style("filter", on && kk !== "server" && kk !== "elev" ? "drop-shadow(0 0 2.5px rgba(173,23,89,.55))" : null); el.transition().duration(reduceMotion ? 0 : 250).attr("opacity", k == null || on ? 1 : kk.startsWith("shell") ? 0.85 : 0.42); });
     const set = partsKey(svg, "#cluster-parts", [
-      { key: "racks", at: P(X0 + 0.9, Y0, 4.8), to: [-34, -44], head: "Accelerator racks.", body: "Sixty racks of four eight-accelerator servers, about 2,000 chips. A cluster at the former threshold needs some 25 halls like this." },
-      { key: "net", at: P(X0 + 14, Y0 + 0.75, 6.6), to: [14, -54], head: "Network fabric.", body: "Overhead trays carry fibre to every rack, so all the accelerators can train one model. The former rule counted only clusters on such a network." },
-      { key: "cool", at: P(39, 2, 1.7), to: [44, -44], head: "Cooling.", body: "Chilled air rises through perforated tiles; contained hot aisles and liquid loops carry the heat to chillers outside." },
-      { key: "power", at: P(38.9, 18.3, 1.7), to: [52, 36], head: "Power.", body: "Busways feed each row from an on-site substation, with diesel generators and a fuel tank for outages. Each server draws up to 10.2 kW, so a rack of four takes about 40 kW and this hall about 2.5 MW; 50,000 H100s draw on the order of 60 MW." },
+      { key: "racks", at: P(X0 + 0.9, Y0, 4.8), to: [-34, -44], head: "Accelerator racks.", body: "Sixty racks of four eight-accelerator servers, about 2,000 chips, with a spine-switch rack closing each row. A cluster at the former threshold needs some 25 halls like this." },
+      { key: "elev", at: eT(ex + ew + 6, ey - 6), head: "One rack.", body: "Four DGX H100 servers, each eight chips in eight units of rack space, under two leaf switches, with power strips down both sides: about 41 kW in a 42-unit cabinet, several times an ordinary server rack." },
+      { key: "net", at: P(X0 + 14, Y0 + 0.75, 6.6), to: [14, -54], head: "Network fabric.", body: "Overhead trays carry fibre to every rack, at 400 Gb/s per accelerator, so all of them can train one model. The former rule counted only clusters on such a network." },
+      { key: "cool", at: P(39, 2, 1.7), to: [44, -44], head: "Cooling.", body: "Chilled air rises through perforated tiles; heat leaves through contained hot aisles, and liquid loops carry it through distribution units to chillers outside." },
+      { key: "power", at: P(38.9, 18.3, 1.7), to: [52, 36], head: "Power.", body: "Busways feed each row from a fenced on-site substation, with diesel generators and a fuel tank for outages. Each server draws up to 10.2 kW, so a rack of four takes about 40 kW and this hall about 2.5 MW; 50,000 H100s draw on the order of 60 MW." },
       { key: "server", at: [cx + 76, cy - 76], head: "One server.", body: "Eight H100s under cold plates, joined by four NVSwitch chips, with two host processors and their memory." }], focus);
-    this.set = set; this.keys = ["racks", "net", "cool", "power", "server"]; this.cur = null;
+    this.set = set; this.keys = ["racks", "elev", "net", "cool", "power", "server"]; this.cur = null;
     Object.entries(parts).filter(([k]) => !k.startsWith("shell")).forEach(([k, el]) => el.style("cursor", "pointer").on("mouseenter", () => set(k.split("_")[0])).on("mouseleave", () => set(null)));
-    // the cluster the former threshold described: about 50,000 H100s, 25 halls like this one
+    // the cluster the former threshold described: about 50,000 H100s in 25 halls like this one. Zooming out shrinks this hall into
+    // the middle of a campus, and the other 24 rise around it, ring by ring
     const marks = d3.select(svg.node().lastChild), s2 = 2.9, ox2 = 457, oy2 = 48, P2 = (x, y, z = 0) => [ox2 + (x - y) * s2 * 0.866, oy2 + (x + y) * s2 * 0.5 - z * s2], poly2 = pts => "M" + pts.map(q => P2(...q).join(",")).join("L") + "Z";
-    const campus = svg.insert("g", () => g.node()).attr("opacity", 0).style("pointer-events", "none");
-    const blocks = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) blocks.push([c * 41, r * 31, r * 5 + c]);
-    blocks.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1])).forEach(([bx, by, i]) => { const q = campus.append("g").attr("class", "hall-b").attr("data-i", i), hgt = 8;
-      q.append("path").attr("d", poly2([[bx + 1, by + 1, -0.6], [bx + 37, by + 1, -0.6], [bx + 37, by + 28, -0.6], [bx + 1, by + 28, -0.6]])).attr("fill", "#45403a").attr("opacity", 0.1);
-      q.append("path").attr("d", poly2([[bx, by + 25, 0], [bx + 35, by + 25, 0], [bx + 35, by + 25, hgt], [bx, by + 25, hgt]])).attr("fill", WG.w3);
-      q.append("path").attr("d", poly2([[bx + 35, by, 0], [bx + 35, by + 25, 0], [bx + 35, by + 25, hgt], [bx + 35, by, hgt]])).attr("fill", WG.w4);
-      q.append("path").attr("d", poly2([[bx, by, hgt], [bx + 35, by, hgt], [bx + 35, by + 25, hgt], [bx, by + 25, hgt]])).attr("fill", i === 0 ? R(0.1) : WG.w1).attr("stroke", i === 0 ? R(0.6) : WG.w3).attr("stroke-width", i === 0 ? 1.6 : 0.6);
-      for (let k = 1; k < 5; k++) { const a = P2(bx + 2, by + k * 5, hgt), b = P2(bx + 33, by + k * 5, hgt); q.append("line").attr("x1", a[0]).attr("y1", a[1]).attr("x2", b[0]).attr("y2", b[1]).attr("stroke", i === 0 ? R(0.45) : WG.w3).attr("stroke-width", 0.8); }
-      for (let k = 0; k < 3; k++) { const c0 = P2(bx + 6 + k * 10, by + 12, hgt); q.append("ellipse").attr("cx", c0[0]).attr("cy", c0[1]).attr("rx", 5).attr("ry", 2.6).attr("fill", i === 0 ? R(0.3) : WG.w2); } });
-    const kz = s2 / 12.5, zoomT = `translate(${ox2 - kz * 400},${oy2 - kz * 110}) scale(${kz})`;
-    const view = m => { this.mode = m; const dur = reduceMotion ? 0 : 1100, big = m === "campus";
-      d3.select("#cluster-name").text(big ? "The former threshold: about 50,000 H100s in 25 halls" : "One hall: about 2,000 H100s");
+    const campus = svg.insert("g", () => g.node()).style("pointer-events", "none"), HC = 12, GX = 41, GY = 31, HH = 8, startT = this.mode === "campus" ? 1 : 0; this.T = null;
+    const pad = campus.append("g");
+    pad.append("path").attr("d", poly2([[-6, -6, -0.6], [208, -6, -0.6], [208, 158, -0.6], [-6, 158, -0.6]])).attr("fill", "#45403a").attr("opacity", 0.1).attr("filter", `url(#${svg.attr("id")}-soft)`);
+    pad.append("path").attr("d", poly2([[-8, -8, 0], [205, -8, 0], [205, 155, 0], [-8, 155, 0]])).attr("fill", WG.w1).attr("stroke", WG.w3).attr("stroke-width", 0.8);
+    for (let k = 1; k < 5; k++) pad.append("path").attr("d", `M${P2(k * GX - 3, -8)}L${P2(k * GX - 3, 155)}M${P2(-8, k * GY - 3)}L${P2(205, k * GY - 3)}`).attr("stroke", "#fff").attr("stroke-width", 2.2);
+    // the substation that would feed it, about 60 MW, in a fenced yard beside the site
+    pad.append("path").attr("d", poly2([[209, 54, 0], [224, 54, 0], [224, 94, 0], [209, 94, 0]])).attr("fill", "none").attr("stroke", WG.w5).attr("stroke-dasharray", "2 2");
+    for (let k = 0; k < 4; k++) { const bx = 212, by = 57 + k * 9, H = 3.4;
+      pad.append("path").attr("d", poly2([[bx, by + 6, 0], [bx + 8, by + 6, 0], [bx + 8, by + 6, H], [bx, by + 6, H]])).attr("fill", R(0.52));
+      pad.append("path").attr("d", poly2([[bx + 8, by, 0], [bx + 8, by + 6, 0], [bx + 8, by + 6, H], [bx + 8, by, H]])).attr("fill", R(0.68));
+      pad.append("path").attr("d", poly2([[bx, by, H], [bx + 8, by, H], [bx + 8, by + 6, H], [bx, by + 6, H]])).attr("fill", R(0.3)); }
+    const B = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) B.push({ bx: c * GX, by: r * GY, i: r * 5 + c, d: Math.abs(r - 2) + Math.abs(c - 2) });
+    B.forEach(b => pad.append("path").attr("d", poly2([[b.bx, b.by, 0], [b.bx + 35, b.by, 0], [b.bx + 35, b.by + 25, 0], [b.bx, b.by + 25, 0]])).attr("fill", "none").attr("stroke", WG.w4).attr("stroke-width", 0.7).attr("stroke-dasharray", "3 3"));
+    const bld = campus.append("g");
+    B.slice().sort((a, b) => (a.bx + a.by) - (b.bx + b.by)).forEach(b => { const hi = b.i === HC, q = b.q = bld.append("g").attr("display", "none");
+      b.el = { sh: q.append("path").attr("fill", "#45403a").attr("opacity", 0.12), fr: q.append("path").attr("fill", hi ? R(0.3) : WG.w3), sd: q.append("path").attr("fill", hi ? R(0.45) : WG.w4),
+        rf: q.append("path").attr("fill", hi ? R(0.1) : WG.w0).attr("stroke", hi ? R(0.6) : WG.w3).attr("stroke-width", hi ? 1.6 : 0.6),
+        u: d3.range(4).map(() => [q.append("path").attr("fill", hi ? R(0.2) : WG.w1), q.append("path").attr("fill", hi ? R(0.4) : WG.w3), q.append("path").attr("fill", hi ? R(0.55) : WG.w4)]) }; });
+    const grow = (b, h) => { b.h = h; b.q.attr("display", h < 0.05 ? "none" : null); if (h < 0.05) return; const { bx, by } = b, e = b.el, o = h * 0.3;
+      e.sh.attr("d", poly2([[bx + 35, by, 0], [bx + 35 + o, by + o, 0], [bx + 35 + o, by + 25 + o, 0], [bx + o, by + 25 + o, 0], [bx, by + 25, 0], [bx + 35, by + 25, 0]]));
+      e.fr.attr("d", poly2([[bx, by + 25, 0], [bx + 35, by + 25, 0], [bx + 35, by + 25, h], [bx, by + 25, h]]));
+      e.sd.attr("d", poly2([[bx + 35, by, 0], [bx + 35, by + 25, 0], [bx + 35, by + 25, h], [bx + 35, by, h]]));
+      e.rf.attr("d", poly2([[bx, by, h], [bx + 35, by, h], [bx + 35, by + 25, h], [bx, by + 25, h]]));
+      e.u.forEach(([t, f, sd], k) => { const x = bx + 4 + k * 8, y = by + 9, u = 1.4;
+        t.attr("d", poly2([[x, y, h + u], [x + 5, y, h + u], [x + 5, y + 7, h + u], [x, y + 7, h + u]]));
+        f.attr("d", poly2([[x, y + 7, h], [x + 5, y + 7, h], [x + 5, y + 7, h + u], [x, y + 7, h + u]]));
+        sd.attr("d", poly2([[x + 5, y, h], [x + 5, y + 7, h], [x + 5, y + 7, h + u], [x + 5, y, h + u]])); }); };
+    // zoom about the point that carries this hall onto the middle block, so the drawing shrinks straight into place
+    const kz = s2 / 12.5, hc = B[HC], h0 = P2(hc.bx, hc.by), F = [(h0[0] - kz * 400) / (1 - kz), (h0[1] - kz * 110) / (1 - kz)];
+    const clamp = v => Math.max(0, Math.min(1, v)), eo = d3.easeCubicOut;
+    const frame = T => { this.T = T; const z = d3.easeCubicInOut(clamp(T / 0.42)), k = Math.pow(kz, z);
+      g.attr("transform", z ? `translate(${F[0] * (1 - k)},${F[1] * (1 - k)}) scale(${k})` : null).attr("opacity", 1 - clamp((T - 0.36) / 0.1)).style("pointer-events", T > 0.05 ? "none" : null);
+      marks.attr("opacity", 1 - clamp(T / 0.12)).style("pointer-events", T > 0.05 ? "none" : null);
+      pad.attr("opacity", clamp((T - 0.12) / 0.25));
+      let n = 0;
+      B.forEach(b => { if (b.i === HC) { if (b.h !== HH) grow(b, HH); b.q.attr("display", T > 0.36 ? null : "none").attr("opacity", clamp((T - 0.36) / 0.1)); if (T > 0.46) n++; return; }
+        const st = 0.44 + b.d * 0.1, h = HH * eo(clamp((T - st) / 0.14)); if (h !== b.h) grow(b, h); if (h > HH - 0.05) n++; });
+      liveTitle("#cluster-name", "Showing", T < 0.3 ? "one hall, about 2,000 H100s" : n >= 25 ? "the former threshold, about 50,000 H100s in 25 halls" : `${Math.max(1, n)} ${n > 1 ? "halls" : "hall"}, about ${(Math.max(1, n) * 2000).toLocaleString("en-US")} H100s`); };
+    const view = m => { const big = m === "campus", to = big ? 1 : 0, T0 = this.T == null ? to : this.T; this.mode = m;
       if (big) { set(null); this.cur = null; }
-      g.transition().duration(dur).ease(d3.easeCubicInOut).attr("transform", big ? zoomT : null).attr("opacity", big ? 0 : 1);
-      marks.transition().duration(dur / 2).attr("opacity", big ? 0 : 1); marks.style("pointer-events", big ? "none" : null);
-      campus.transition().delay(big ? dur * 0.35 : 0).duration(dur * 0.65).attr("opacity", big ? 1 : 0);
-      campus.selectAll(".hall-b").attr("opacity", 0).transition().delay(d => 0).delay(function () { return big ? dur * 0.4 + (+this.getAttribute("data-i")) * 35 : 0; }).duration(300).attr("opacity", 1);
-      d3.select("#cluster-parts").style("opacity", big ? 0.35 : null); };
+      d3.select("#cluster-parts").style("opacity", big ? 0.35 : null);
+      const dur = reduceMotion ? 0 : (big ? 3200 : 2100) * Math.abs(to - T0);
+      svg.interrupt("zoom"); if (!dur) return frame(to);
+      svg.transition("zoom").duration(dur).ease(d3.easeLinear).tween("T", () => t => frame(T0 + (to - T0) * t)); };
     this.view = view;
-    seg("cluster-view", [["hall", "One hall"], ["campus", "The threshold"]], this.mode || "hall", view);
-    view(this.mode || "hall");
+    seg("cluster-view", [["hall", "One hall"], ["campus", "The threshold"]], startT ? "campus" : "hall", view);
+    frame(startT);
   },
 };
 
@@ -549,8 +735,8 @@ const CHIP = {
     const VW = 880, VH = 640, svg = d3.select("#chip").attr("viewBox", `0 0 ${VW} ${VH}`).attr("width", W).attr("height", W * VH / VW); svg.selectAll("*").remove();
     const K = isoKit(svg, 17, 404, 316), { P, poly, box, shadow, line } = K;
     const metal = K.grad("mt", WG.w0, WG.w3), dieG = K.grad("dg", R(0.5), R(0.78)), pcb = K.grad("pb", WG.w6, WG.w7), sub = K.grad("sb", WG.w5, WG.w6);
-    const layers = [], LX = { board: 0, sub: 120, die: 210, lid: 330 }, LA = { board: 0, sub: 8, die: 16, lid: 27 }, lift = { ...LX };
-    const layer = (key, draw) => { const g = svg.append("g").attr("transform", `translate(0,${-lift[key]})`); draw(g); layers.push({ key, g }); return g; };
+    const layers = [], LX = { board: 0, sub: 120, die: 210, tim: 272, lid: 330 }, LA = { board: 0, sub: 8, die: 16, tim: 21, lid: 27 }, lift = { ...LX };
+    const layer = (key, draw, name = key) => { const g = svg.append("g").attr("transform", `translate(0,${-lift[name]})`); draw(g); layers.push({ key, name, g }); return g; };
     const guides = svg.append("g");
     [[2.2, 1.4], [11.8, 1.4], [11.8, 8.6], [2.2, 8.6]].forEach(([x, y]) => { const a = P(x, y, 0.5), b = P(x, y, 0.8); guides.append("line").attr("x1", a[0]).attr("y1", a[1] - lift.sub + 6).attr("x2", b[0]).attr("y2", b[1] - lift.lid).attr("stroke", WG.w4).attr("stroke-dasharray", "3 4"); });
     layer("board", g => { shadow(g, -3, -3, 20, 15, 0.2);
@@ -558,20 +744,43 @@ const CHIP = {
       box(g, -3, -3, 0, 20, 15, 0.45, [pcb, WG.w7, WG.w8]);
       for (let i = 0; i < 18; i++) line(g, [-2.6 + i * 1.1, -2.6, 0.45], [-2.6 + i * 1.1, 11.6, 0.45], WG.w5, 0.45);
       for (let j = 0; j < 4; j++) line(g, [-2.6, -2 + j * 4.2, 0.45], [16.6, -2 + j * 4.2, 0.45], WG.w5, 0.45);
-      for (let i = 0; i < 10; i++) [[-2.4, -0.6 + i * 1.15], [15.3, -0.6 + i * 1.15]].forEach(([x, y]) => box(g, x, y, 0.45, 0.85, 0.85, 0.55, [WG.w3, WG.w5, WG.w6]));
+      const vr = []; [-2.4, -1.3, 14.2, 15.3].forEach((x, ci) => { for (let i = 0; i < 10; i++) vr.push([x, -0.6 + i * 1.15, ci === 1 || ci === 2]); });
+      vr.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1])).forEach(([x, y, st]) => { if (st) { box(g, x, y + 0.1, 0.7, 0.65, 0.45, 0.22, [WG.w7, WG.w8, "#3d3935"]); const c = P(x + 0.35, y + 0.42, 0.67); g.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", 0.9).attr("fill", R(0.45)); }
+        else { box(g, x, y, 0.45, 0.85, 0.85, 0.55, [WG.w3, WG.w5, WG.w6]); const c = P(x + 0.42, y + 0.42, 1.0); g.append("ellipse").attr("cx", c[0]).attr("cy", c[1]).attr("rx", 3.4).attr("ry", 1.8).attr("fill", "none").attr("stroke", WG.w5).attr("stroke-width", 0.7); } });
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 28; i++) box(g, 0.8 + i * 0.45, -2.5 + j * 0.45, 0.45, 0.28, 0.2, 0.12, (i + j) % 5 ? [WG.w1, WG.w4, WG.w5] : [WG.w5, WG.w6, WG.w7], "rgba(69,64,58,.12)");
       for (let i = 0; i < 16; i++) { const c = P(0 + i * 0.9, 11.4, 0.45); g.append("ellipse").attr("cx", c[0]).attr("cy", c[1]).attr("rx", 3).attr("ry", 1.8).attr("fill", WG.w2); g.append("ellipse").attr("cx", c[0]).attr("cy", c[1] - 2).attr("rx", 3).attr("ry", 1.8).attr("fill", WG.w0); }
       [[-2.3, -2.3], [16.3, -2.3], [-2.3, 11.3], [16.3, 11.3]].forEach(([x, y]) => { const c = P(x + 0.3, y + 0.3, 0.45); g.append("ellipse").attr("cx", c[0]).attr("cy", c[1]).attr("rx", 5.5).attr("ry", 3.2).attr("fill", WG.w2).attr("stroke", WG.w5); }); });
-    layer("sub", g => { shadow(g, 1, 0.5, 12, 9, 0.18); box(g, 1, 0.5, 0, 12, 9, 0.55, [sub, WG.w6, WG.w7]);
+    layer("sub", g => { shadow(g, 1, 0.5, 12, 9, 0.18);
+      for (let j = 0; j < 13; j++) { const c = P(13, 0.85 + j * 0.68, -0.08); g.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", 1.9).attr("fill", WG.w3).attr("stroke", WG.w6).attr("stroke-width", 0.4); }
+      for (let i = 0; i < 17; i++) { const c = P(1.35 + i * 0.68, 9.5, -0.08); g.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", 1.9).attr("fill", WG.w3).attr("stroke", WG.w6).attr("stroke-width", 0.4); }
+      box(g, 1, 0.5, 0, 12, 9, 0.55, [sub, WG.w6, WG.w7]);
+      const cp = []; for (let i = 0; i < 17; i++) cp.push([1.35 + i * 0.66, 0.72], [1.35 + i * 0.66, 9.0]); for (let j = 1; j < 12; j++) cp.push([1.25, 0.72 + j * 0.69], [12.45, 0.72 + j * 0.69]);
+      cp.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1])).forEach(([x, y], k) => box(g, x, y, 0.55, 0.32, 0.24, 0.16, k % 6 ? [WG.w1, WG.w3, WG.w4] : [WG.w5, WG.w6, WG.w7], "rgba(69,64,58,.12)"));
       for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) { if ((i + j) % 2) continue; const c = P(1.5 + i, 1 + j, 0.55); g.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", 1).attr("fill", WG.w4); } });
     layer("die", g => { box(g, 2.4, 1.6, 0, 9.2, 6.8, 0.25, [WG.w2, WG.w3, WG.w4]);
+      [1.85, 8.15].forEach(y => { for (let i = 0; i < 26; i++) { const c = P(2.6 + i * 0.35, y, 0.25); g.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", 0.55).attr("fill", WG.w5); } });
+      [[2.2, 1], [4.2, 1], [6.2, 1], [2.2, -1], [4.2, -1]].forEach(([y, sd], i) => { for (let k = 0; k < 6; k++) { const yy = y + 0.2 + k * 0.24, a = sd > 0 ? 4.2 : 9.6, b = sd > 0 ? 4.8 : 9.2;
+        line(g, [a, yy, 0.26], [b, yy, 0.26], R(0.28), 0.9); line(g, k % 2 ? [b, yy, 0.26] : [a, yy, 0.26], k % 2 ? [a, yy, 0.26] : [b, yy, 0.26], R(0.7), 1.1).classed("bus", true).style("animation-delay", `${-(k * 0.13 + i * 0.21).toFixed(2)}s`); } });
       box(g, 4.8, 2.3, 0.25, 4.4, 5.4, 0.45, [dieG, R(0.7), R(0.82)], "rgba(0,0,0,.15)");
       for (let i = 1; i < 8; i++) line(g, [4.8 + i * 0.55, 2.3, 0.7], [4.8 + i * 0.55, 7.7, 0.7], R(0.32), 0.5);
       for (let j = 1; j < 10; j++) line(g, [4.8, 2.3 + j * 0.54, 0.7], [9.2, 2.3 + j * 0.54, 0.7], R(0.32), 0.5);
-      [[2.9, 2.2], [2.9, 4.2], [2.9, 6.2], [9.6, 2.2], [9.6, 4.2], [9.6, 6.2]].forEach(([x, y], i) => { const q = box(g, x, y, 0.25, 1.3, 1.6, 0.78, i === 5 ? [WG.w1, WG.w2, WG.w3] : [WG.w5, WG.w7, WG.w8]);
-        if (i !== 5) for (let L = 1; L < 8; L++) line(q, [x, y + 1.6, 0.25 + L * 0.095], [x + 1.3, y + 1.6, 0.25 + L * 0.095], WG.w4, 0.5); }); });
+      g.append("path").attr("d", poly([[4.8, 4.72, 0.7], [9.2, 4.72, 0.7], [9.2, 5.28, 0.7], [4.8, 5.28, 0.7]])).attr("fill", R(0.24)).attr("opacity", 0.9);
+      [4.72, 5.28].forEach(y => line(g, [4.8, y, 0.7], [9.2, y, 0.7], R(0.9), 0.9)); [5.9, 7.0, 8.1].forEach(x => { line(g, [x, 2.3, 0.7], [x, 4.72, 0.7], R(0.9), 0.9); line(g, [x, 5.28, 0.7], [x, 7.7, 0.7], R(0.9), 0.9); });
+      [[4.8, 5.02], [8.98, 9.2]].forEach(([a, b]) => g.append("path").attr("d", poly([[a, 2.3, 0.7], [b, 2.3, 0.7], [b, 7.7, 0.7], [a, 7.7, 0.7]])).attr("fill", R(0.9)));
+      { const a = P(5.2, 5, 0.7), b = P(8.8, 5, 0.7); g.append("path").attr("class", "pkt").attr("d", `M${a[0]},${a[1]}L${b[0]},${b[1]}`).attr("stroke", "#fff").attr("stroke-width", 2.2).attr("stroke-linecap", "round").attr("fill", "none"); }
+      [[2.9, 2.2], [2.9, 4.2], [2.9, 6.2], [9.6, 2.2], [9.6, 4.2], [9.6, 6.2]].forEach(([x, y], i) => { const off = i === 5, q = box(g, x, y, 0.25, 1.3, 1.6, 0.78, off ? [WG.w1, WG.w2, WG.w3] : [WG.w5, WG.w7, WG.w8]);
+        for (let L = 1; L < 8; L++) { const z = 0.25 + L * 0.0975; line(q, [x, y + 1.6, z], [x + 1.3, y + 1.6, z], off ? WG.w3 : WG.w4, 0.5); line(q, [x + 1.3, y, z], [x + 1.3, y + 1.6, z], off ? WG.w3 : WG.w5, 0.5); }
+        if (!off) for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) { const c = P(x + 0.25 + a * 0.4, y + 0.25 + b * 0.37, 1.03); q.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", 0.6).attr("fill", WG.w4); } }); });
+    // thermal interface material between the package and the cold plate, shown once the layers part
+    let timIn; layer("lid", g => { timIn = g.append("g"); box(timIn, 2.8, 2.1, 0, 8.4, 5.8, 0.08, [R(0.16), R(0.3), R(0.38)], "rgba(173,23,89,.25)");
+      for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) { const c = P(3.1 + i * 0.58, 2.4 + j * 0.62, 0.08); timIn.append("circle").attr("cx", c[0]).attr("cy", c[1]).attr("r", 0.7).attr("fill", "#fff").attr("opacity", 0.45); } }, "tim");
     layer("lid", g => { shadow(g, 2.2, 1.4, 9.6, 7.2, 0.1); box(g, 2.2, 1.4, 0, 9.6, 7.2, 0.8, [metal, WG.w2, WG.w3]);
       for (let i = 0; i < 12; i++) line(g, [2.6 + i * 0.8, 1.7, 0.8], [2.6 + i * 0.8, 8.3, 0.8], WG.w3, 1.3);
-      [3.2, 5.2].forEach(x => { box(g, x, 0.1, 0.25, 0.9, 1.3, 0.55, [R(0.35), R(0.55), R(0.68)]); const c = P(x + 0.45, 0.1, 0.52); g.append("ellipse").attr("cx", c[0]).attr("cy", c[1]).attr("rx", 3.5).attr("ry", 2.2).attr("fill", R(0.2)); }); });
+      for (let i = 0; i < 11; i++) line(g, [3.0 + i * 0.8, i % 2 ? 8.2 : 1.8, 0.8], [3.0 + i * 0.8, i % 2 ? 1.8 : 8.2, 0.8], R(0.5), 1.2).classed("cflow", true).attr("opacity", 0.75);
+      [3.2, 5.2].forEach((x, k) => { const c = P(x + 0.45, 0.1, 0.52), m = P(x + 0.45, -1.1, 0.5), e = P(x + 0.45, -2.2, 1.8), d = `M${c[0]},${c[1]}Q${m[0]},${m[1]} ${e[0]},${e[1]}`;
+        g.append("path").attr("d", d).attr("stroke", R(0.42)).attr("stroke-width", 6).attr("stroke-linecap", "round").attr("fill", "none");
+        g.append("path").attr("d", k ? `M${e[0]},${e[1]}Q${m[0]},${m[1]} ${c[0]},${c[1]}` : d).attr("class", "cflow").attr("stroke", R(0.75)).attr("stroke-width", 1.6).attr("fill", "none");
+        box(g, x, 0.1, 0.25, 0.9, 1.3, 0.55, [R(0.35), R(0.55), R(0.68)]); g.append("ellipse").attr("cx", c[0]).attr("cy", c[1]).attr("rx", 3.5).attr("ry", 2.2).attr("fill", R(0.2)); }); });
     const icx = 112, icy = 520, ir = 90, ins = svg.append("g"), dieAt = P(7, 5, 0.7);
     const lead = ins.append("path").attr("stroke", INK).attr("stroke-dasharray", "3 3").attr("fill", "none");
     svg.select("defs").append("clipPath").attr("id", "die-clip").append("circle").attr("cx", icx).attr("cy", icy).attr("r", ir);
@@ -580,33 +789,60 @@ const CHIP = {
     iv.append("rect").attr("x", -ir).attr("y", -ir).attr("width", 2 * ir).attr("height", 2 * ir).attr("fill", R(0.08));
     iv.append("rect").attr("x", -74).attr("y", -58).attr("width", 148).attr("height", 116).attr("rx", 3).attr("fill", R(0.18)).attr("stroke", R(0.5)).attr("stroke-width", 0.8);
     iv.append("rect").attr("x", -70).attr("y", -6).attr("width", 140).attr("height", 12).attr("rx", 2).attr("fill", WG.w3);
+    [-2.5, 2.5].forEach((y, k) => iv.append("path").attr("class", "pkt").attr("d", k ? `M68,${y}H-68` : `M-68,${y}H68`).attr("stroke", R(0.62)).attr("stroke-width", 2.6).attr("stroke-linecap", "round").attr("fill", "none").style("animation-delay", `${-k * 0.7}s`));
+    [-1, 1].forEach(sd => [-50, -15, 20].forEach((y, k) => { iv.append("rect").attr("x", sd < 0 ? -86 : 78).attr("y", y).attr("width", 8).attr("height", 30).attr("rx", 1.5).attr("fill", sd > 0 && k === 2 ? WG.w2 : WG.w5);
+      for (let L = 1; L < 8; L++) iv.append("line").attr("x1", sd < 0 ? -86 : 78).attr("x2", sd < 0 ? -78 : 86).attr("y1", y + L * 3.75).attr("y2", y + L * 3.75).attr("stroke", WG.w3).attr("stroke-width", 0.5); }));
     let off = 0; const OFF = new Set([5, 22, 39, 47, 60, 77, 88, 101, 112, 120, 131, 140]);
     [-1, 1].forEach(side => [0, 1, 2, 3].forEach(gq => { const gx0 = -70 + gq * 35.5, gy0 = side < 0 ? -54 : 10;
       iv.append("rect").attr("x", gx0).attr("y", gy0).attr("width", 32).attr("height", 44).attr("rx", 2).attr("fill", "none").attr("stroke", R(0.55)).attr("stroke-width", 0.7);
-      for (let a = 0; a < 3; a++) for (let b = 0; b < 6; b++) { const on = !OFF.has(off++); iv.append("rect").attr("x", gx0 + 2.5 + a * 9.4).attr("y", gy0 + 2.5 + b * 6.8).attr("width", 8.2).attr("height", 5.6).attr("rx", 1).attr("fill", on ? R(0.62) : WG.w3); } }));
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 6; b++) { const on = !OFF.has(off++), pick = side < 0 && gq === 1 && a === 1 && b === 0; iv.append("rect").attr("x", gx0 + 2.5 + a * 9.4).attr("y", gy0 + 2.5 + b * 6.8).attr("width", 8.2).attr("height", 5.6).attr("rx", 1).attr("fill", on ? R(0.62) : WG.w3).attr("stroke", pick ? INK : null).attr("stroke-width", pick ? 1.4 : null); } }));
     ins.append("circle").attr("cx", icx).attr("cy", icy).attr("r", ir).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.5);
     layers.push({ key: "sm", g: ins, fixed: true });
+    const scx = 112, scy = 296, sr = 76, ins2 = svg.append("g"), from = [icx - 22.6 + 4.1, icy - 51.5 + 2.8], a2 = Math.atan2(from[1] - scy, from[0] - scx);
+    ins2.append("path").attr("d", `M${from[0]},${from[1] - 3}L${scx + sr * Math.cos(a2)},${scy + sr * Math.sin(a2)}`).attr("stroke", INK).attr("stroke-dasharray", "3 3").attr("fill", "none");
+    svg.select("defs").append("clipPath").attr("id", "sm-clip").append("circle").attr("cx", scx).attr("cy", scy).attr("r", sr);
+    ins2.append("circle").attr("cx", scx).attr("cy", scy).attr("r", sr + 3).attr("fill", "#fff");
+    const sv = ins2.append("g").attr("clip-path", "url(#sm-clip)").append("g").attr("transform", `translate(${scx},${scy})`);
+    sv.append("rect").attr("x", -sr).attr("y", -sr).attr("width", 2 * sr).attr("height", 2 * sr).attr("fill", R(0.08));
+    sv.append("rect").attr("x", -52).attr("y", -52).attr("width", 104).attr("height", 104).attr("rx", 3).attr("fill", "#fff").attr("stroke", R(0.5)).attr("stroke-width", 0.8);
+    sv.append("rect").attr("x", -48).attr("y", -48).attr("width", 96).attr("height", 6).attr("rx", 1).attr("fill", WG.w4);
+    for (let qi = 0; qi < 4; qi++) { const qx = qi % 2 ? 1 : -48, qy = qi < 2 ? -39 : -2;
+      sv.append("rect").attr("x", qx).attr("y", qy).attr("width", 47).attr("height", 35).attr("rx", 1.5).attr("fill", WG.w0).attr("stroke", WG.w3).attr("stroke-width", 0.6);
+      sv.append("rect").attr("x", qx + 2).attr("y", qy + 2).attr("width", 43).attr("height", 4).attr("rx", 1).attr("fill", WG.w5);
+      sv.append("rect").attr("x", qx + 2).attr("y", qy + 8).attr("width", 43).attr("height", 5).attr("fill", WG.w3);
+      for (let k = 1; k < 11; k++) sv.append("line").attr("x1", qx + 2 + k * 3.9).attr("x2", qx + 2 + k * 3.9).attr("y1", qy + 8).attr("y2", qy + 13).attr("stroke", WG.w4).attr("stroke-width", 0.5);
+      for (let cc = 0; cc < 4; cc++) for (let rr2 = 0; rr2 < 3; rr2++) sv.append("rect").attr("x", qx + 2 + cc * 6.2).attr("y", qy + 15 + rr2 * 5.6).attr("width", 5).attr("height", 4.4).attr("rx", 0.6).attr("fill", WG.w2).attr("stroke", WG.w4).attr("stroke-width", 0.4);
+      sv.append("rect").attr("class", "tc").attr("x", qx + 28).attr("y", qy + 15).attr("width", 17).attr("height", 16).attr("rx", 1.2).attr("fill", R(0.62)).style("animation-delay", `${-qi * 0.35}s`);
+      for (let k = 1; k < 4; k++) { sv.append("line").attr("x1", qx + 28 + k * 4.25).attr("x2", qx + 28 + k * 4.25).attr("y1", qy + 15).attr("y2", qy + 31).attr("stroke", R(0.4)).attr("stroke-width", 0.5); sv.append("line").attr("x1", qx + 28).attr("x2", qx + 45).attr("y1", qy + 15 + k * 4).attr("y2", qy + 15 + k * 4).attr("stroke", R(0.4)).attr("stroke-width", 0.5); }
+      for (let k = 0; k < 8; k++) sv.append("rect").attr("x", qx + 2 + k * 5.4).attr("y", qy + 31.8).attr("width", 4.6).attr("height", 2.2).attr("fill", WG.w4); }
+    sv.append("rect").attr("x", -48).attr("y", 36).attr("width", 96).attr("height", 8).attr("rx", 1).attr("fill", R(0.2)).attr("stroke", R(0.5)).attr("stroke-width", 0.6);
+    sv.append("path").attr("class", "pkt").attr("d", "M-45,40H45").attr("stroke", R(0.62)).attr("stroke-width", 2.4).attr("stroke-linecap", "round").attr("fill", "none");
+    for (let k = 0; k < 4; k++) sv.append("rect").attr("x", -48 + k * 24.5).attr("y", 46).attr("width", 22).attr("height", 4).attr("rx", 0.8).attr("fill", WG.w3);
+    ins2.append("circle").attr("cx", scx).attr("cy", scy).attr("r", sr).attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.5);
+    layers.push({ key: "smx", g: ins2, fixed: true });
     const up = (p, k) => [p[0], p[1] - lift[k]];
     const focus = k => { layers.forEach(l => { const on = k != null && l.key === k; l.g.style("filter", on ? "drop-shadow(0 0 2.5px rgba(173,23,89,.55))" : null); l.g.transition().duration(reduceMotion ? 0 : 250).attr("opacity", k == null || on ? 1 : 0.4); }); guides.attr("opacity", k ? 0.4 : 1); };
     const set = partsKey(svg, "#chip-parts", [
-      { key: "lid", at: up(P(11.8, 5, 0.8), "lid"), to: [62, 0], head: "Cold plate.", body: "Coolant flows through fins over the package, carrying away up to 700 W." },
-      { key: "die", at: up(P(6, 3.4, 0.7), "die"), to: [-150, -40], head: "Processor and memory.", body: "A die of 80 billion transistors on TSMC's 4N process, beside five active stacks of HBM3: 80 GB at 3.35 TB/s." },
-      { key: "die", at: up(P(11.6, 5, 0.25), "die"), to: [70, 26], head: "Silicon interposer.", body: "Wires the processor to its memory in TSMC's CoWoS packaging, the step that has limited supply." },
-      { key: "sub", at: up(P(13, 5, 0.55), "sub"), to: [62, 0], head: "Package substrate.", body: "Fans thousands of connections out to the board." },
-      { key: "board", at: up(P(17, 5, 0.45), "board"), to: [56, 0], head: "Module board.", body: "Power stages, capacitors and the connectors that join eight modules in one server." },
-      { key: "sm", at: [icx + 64, icy - 64], head: "Inside the die.", body: "144 compute units in eight clusters around a shared cache; 132 are switched on in the H100, each with four tensor cores. This is where the 989 trillion operations a second happen." }], focus);
-    this.set = set; this.keys = ["lid", "die", "sub", "board", "sm"]; this.cur = null;
+      { key: "lid", at: up(P(11.8, 5, 0.8), "lid"), to: [62, 0], head: "Cold plate.", body: "Coolant runs between its fins and out through two hoses, carrying away up to 700 W; a layer of thermal interface material bonds it to the package." },
+      { key: "die", at: up(P(6, 3.4, 0.7), "die"), to: [-150, -40], head: "Processor and memory.", body: "A die of 80 billion transistors on TSMC's 4N process, beside five active stacks of HBM3, each eight memory layers joined by vertical vias: 80 GB at 3.35 TB/s. The sixth stack is a disabled spare." },
+      { key: "die", at: up(P(11.6, 5, 0.25), "die"), to: [70, 26], head: "Silicon interposer.", body: "Thousands of microscopic wires carry data between processor and memory in TSMC's CoWoS packaging, the step that has limited supply." },
+      { key: "sub", at: up(P(13, 5, 0.55), "sub"), to: [62, 0], head: "Package substrate.", body: "Fans thousands of connections out to the board through a grid of solder balls, with capacitors around its edge to steady the supply." },
+      { key: "board", at: up(P(17, 5, 0.45), "board"), to: [56, 0], head: "Module board.", body: "Columns of power stages and inductors bring the server's supply down to the roughly one volt the processor runs on, beside capacitors and the connectors that join eight modules in one server." },
+      { key: "sm", at: [icx + 64, icy - 64], head: "Inside the die.", body: "144 compute units in eight clusters around a shared cache; 132 are switched on in the H100, each with four tensor cores. This is where the 989 trillion operations a second happen." },
+      { key: "smx", at: [scx + 54, scy - 54], head: "One compute unit.", body: "Each streaming multiprocessor splits into four partitions, each with its own scheduler, register file and a tensor core that multiplies small matrices in a single step; the four share 256 KB of fast memory." }], focus);
+    this.set = set; this.keys = ["lid", "die", "sub", "board", "sm", "smx"]; this.cur = null;
     layers.forEach(l => l.g.style("cursor", "pointer").on("mouseenter", () => set(l.key)).on("mouseleave", () => set(null)));
     // markers ride with their layers, so the drawing can be pulled apart and pushed back together
-    svg.selectAll(".pmark").each(function (d, i) { const k = ["lid", "die", "die", "sub", "board", "sm"][i], L = layers.find(l => l.key === k); if (!L || L.fixed) return;
+    svg.selectAll(".pmark").each(function (d, i) { const k = ["lid", "die", "die", "sub", "board", "sm", "smx"][i], L = layers.find(l => l.name === k); if (!L || L.fixed) return;
       const t = this.getAttribute("transform").match(/translate\(([-\d.]+),([-\d.]+)\)/); L.g.node().appendChild(this); d3.select(this).attr("transform", `translate(${+t[1]},${+t[2] + LX[k]})`); });
     const guideXY = [[2.2, 1.4], [11.8, 1.4], [11.8, 8.6], [2.2, 8.6]];
     const setF = f => { this.f = f = Math.max(0, Math.min(1, f)); Object.keys(LX).forEach(k => { lift[k] = LA[k] + (LX[k] - LA[k]) * f; });
-      layers.forEach(l => { if (!l.fixed) l.g.attr("transform", `translate(0,${-lift[l.key]})`); });
+      layers.forEach(l => { if (!l.fixed) l.g.attr("transform", `translate(0,${-lift[l.name]})`); });
+      timIn.style("opacity", Math.max(0, Math.min(1, (f - 0.2) / 0.4)));
       guides.selectAll("line").each(function (d, i) { const [x, y] = guideXY[i], a = P(x, y, 0.5), b = P(x, y, 0.8); d3.select(this).attr("y1", a[1] - lift.sub + 6).attr("y2", b[1] - lift.lid); });
       guides.attr("display", f < 0.15 ? "none" : null);
       const dx = dieAt[0], dy = dieAt[1] - lift.die, ang = Math.atan2(dy - icy, dx - icx); lead.attr("d", `M${dx},${dy}L${icx + ir * Math.cos(ang)},${icy + ir * Math.sin(ang)}`);
-      d3.select("#chip-name").text(f > 0.5 ? "One H100 module, pulled apart" : "One H100 module, assembled");
+      liveTitle("#chip-name", "One H100 module", f > 0.5 ? "pulled apart" : "assembled");
       d3.selectAll("#chip-view button").classed("on", d => (d[0] === "x") === (f > 0.5)); };
     this.setF = setF; setF(this.f == null ? 1 : this.f);
     const tweenF = to => { const f0 = this.f; d3.transition().duration(reduceMotion ? 0 : 900).ease(d3.easeCubicInOut).tween("f", () => t => setF(f0 + (to - f0) * t)); };
@@ -636,7 +872,7 @@ const F3 = {
     legend("#f3-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => R(0.04 + 0.6 * t)).join(",")})`, label: "Density of training runs" }, { type: "ring", color: R(0.85), label: "Run above 10²⁵ operations" }, { type: "dot", color: INK, label: "Reached by the selected rule" }, { type: "outline", color: INK, label: "Where each rule applies (numbered)" }, { type: "line", color: INK, label: "Largest run to date" }]);
   },
   draw(W) {
-    const narrow = W < 640, m = { l: 40, r: 10, t: 40, b: 30 }, H = narrow ? 450 : 552, svg = sized("f3", W, H), w = W - m.l - m.r, h = H - m.t - m.b;
+    const narrow = W < 640, m = { l: 56, r: 10, t: 40, b: 48 }, H = narrow ? 468 : 570, svg = sized("f3", W, H), w = W - m.l - m.r, h = H - m.t - m.b;
     const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`), x = d3.scaleTime().domain([new Date(2018, 0, 1), new Date(2027, 0, 1)]).range([0, w]), y = d3.scaleLog().domain([1e18, 3e27]).range([h, 0]).clamp(true);
     Object.assign(this, { g, x, y, w, h, narrow });
     const pts = D.runs.filter(r => r.c >= 1e18), large = pts.filter(r => r.c >= 1e25);
@@ -653,6 +889,7 @@ const F3 = {
     [1e18, 1e20, 1e22, 1e24].forEach(v => g.append("text").attr("class", "ax").attr("x", -8).attr("y", y(v)).attr("dy", "0.32em").attr("text-anchor", "end").text(pow10(Math.round(Math.log10(v)))));
     yearsX(g, x, h, new Date(2018, 0, 1), new Date(2026, 11, 31), narrow ? 2 : 1);
     g.append("line").attr("x1", 0).attr("x2", w).attr("y1", h + 0.5).attr("y2", h + 0.5).attr("stroke", G2);
+    axTitles(g, { x: "Release date", xAt: [w / 2, h + 42], y: "Training compute (operations)", yAt: [-m.l + 8, 0, h] });
     [[1e25, "10²⁵"], [1e26, "10²⁶"]].forEach(([v, l]) => { g.append("line").attr("x1", 0).attr("x2", w).attr("y1", y(v)).attr("y2", y(v)).attr("stroke", INK).attr("stroke-width", 0.8).attr("stroke-dasharray", "2 4").attr("opacity", 0.6); g.append("text").attr("class", "ax").attr("x", -8).attr("y", y(v)).attr("dy", "0.32em").attr("text-anchor", "end").style("fill", INK).text(l); });
     this.small = g.append("g").selectAll("circle").data(pts.filter(r => r.c < 1e25)).join("circle").attr("cx", r => x(r.dt)).attr("cy", r => y(r.c)).attr("r", narrow ? 1.2 : 1.6).attr("fill", INK).attr("fill-opacity", 0.42);
     let mx = 0; const fr = D.runs.slice().sort((a, b) => a.dt - b.dt).map(r => { mx = Math.max(mx, r.c); return { dt: r.dt, c: mx }; }).filter(d => d.c >= 1e18); fr.push({ dt: NOW, c: mx });
@@ -701,7 +938,7 @@ const F3 = {
     chartKeys("#f3-key", rs.map(r => [NUM[r.k], ...DESC[r.k]]));
     linkKey("#f3", "#f3-key", n => this.ruleBox.style("filter", n != null ? "drop-shadow(0 0 3px rgba(173,23,89,.6))" : null).attr("stroke-opacity", n != null ? 0.9 : 0.45));
     if (dur) this.ruleBox.attr("opacity", 0).transition().duration(dur).attr("opacity", 1);
-    d3.select('#f3-pick-name').text(R0.label);
+    liveTitle('#f3-pick-name', "Selected rule", R0.k === "any" ? "any binding rule" : R0.label);
     const L = D.runs.filter(r => r.c >= 1e25), k = L.filter(hit).length;
   },
 };
@@ -712,69 +949,48 @@ const F3 = {
    100 days. Drag the threshold to count the facilities beyond it.
    ================================================================ */
 const F4 = {
+  // drawn like Figure 10: one row per quarter; the solid crimson bar counts the facilities that could train beyond the chosen legal
+  // threshold within 100 days, the hatched bar the rest of those tracked; one label after each bar gives "beyond of all"
   init() {
-    this.rowsT = [[new Date(2023, 0, 1), "January 2023"], [new Date(2024, 0, 1), "January 2024"], [new Date(2025, 0, 1), "January 2025"], [new Date(2026, 0, 1), "January 2026"], [new Date(2026, 10, 1), "November 2026"]];
-    const runs = D.runs.slice().sort((a, b) => a.dt - b.dt);
-    this.rows = this.rowsT.map(([t, l]) => { const fs = D.facilities.map(f => ({ f, ops: capAt(f, t)[0] * UTILK })).filter(d => d.ops > 0); let fr = null; runs.forEach(r => { if (r.dt <= t && (!fr || r.c > fr.c)) fr = r; }); return { t, l, fs, fr }; });
+    this.qs = d3.timeMonth.every(3).range(new Date(2023, 0, 1), new Date(2026, 10, 2)).concat([new Date(2026, 10, 1)]);
+    this.rows = this.qs.map(t => { const ops = D.facilities.map(f => capAt(f, t)[0] * UTILK).filter(v => v > 0); return { t, n: ops.length, e25: ops.filter(o => o >= 1e25).length, e26: ops.filter(o => o >= 1e26).length }; });
     this.th = 1e26;
     seg("f4-th", [["1e25", "EU AI Act"], ["1e26", "Former US rule, California, Korea"]], "1e26", v => this.move(+v, true));
     responsive("#f4-wrap", w => this.draw(w));
-    legend("#f4-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => R(0.12 + 0.8 * t)).join(",")})`, label: "Facility beyond the threshold, shaded by run size" }, { type: "dot", color: G2, label: "Facility below it" }, { type: "dia", color: INK, label: "Largest run released by that date" }]);
+    legend("#f4-legend", [{ type: "sq", color: R(0.55), label: "Could train beyond the threshold within 100 days" }, { type: "hatch", color: INK, label: "Tracked, but below it" }]);
   },
   draw(W) {
-    const narrow = W < 640, m = { l: narrow ? 8 : 128, r: narrow ? 8 : 70, t: 70, b: 60 }, rowH = narrow ? 72 : 86, H = m.t + this.rows.length * rowH + m.b, svg = sized("f4", W, H), w = W - m.l - m.r;
-    const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`), x = d3.scaleLog().domain([6e23, 4e27]).range([0, w]).clamp(true), hh = this.rows.length * rowH;
-    Object.assign(this, { g, x, w, hh, rowH, narrow, col: d3.scaleLog().domain([6e23, 4e27]).range([0.12, 0.92]).clamp(true) });
-    [24, 25, 26, 27].forEach(e => { g.append("line").attr("class", "grid").attr("x1", x(10 ** e)).attr("x2", x(10 ** e)).attr("y1", 0).attr("y2", hh); g.append("text").attr("class", "ax").attr("x", x(10 ** e)).attr("y", hh + 26).attr("text-anchor", "middle").text(pow10(e)); });
-    g.append("text").attr("class", "ax").attr("x", 0).attr("y", hh + 48).text(narrow ? "Largest run in 100 days (operations)" : "Largest training run each facility could perform within 100 days (operations)");
-    // the legal thresholds as fixed ticks on the axis; click one to move the line there
-    [[1e25, "EU"], [1e26, narrow ? "US, CA, KR" : "Former US, California, Korea"]].forEach(([v, l]) => { const q = g.append("g").style("cursor", "pointer").on("click", () => this.move(v, true));
-      q.append("line").attr("x1", x(v)).attr("x2", x(v)).attr("y1", 0).attr("y2", hh).attr("stroke", INK).attr("stroke-width", 0.9).attr("stroke-dasharray", "2 4").attr("opacity", 0.55);
-    });
-    this.nodes = [];
-    this.rows.forEach((r, i) => { const cy = i * rowH + rowH / 2;
-      g.append("line").attr("x1", 0).attr("x2", w).attr("y1", cy).attr("y2", cy).attr("stroke", G0);
-      if (!narrow) g.append("text").attr("class", "lab b").attr("x", -14).attr("y", cy).attr("dy", "0.32em").attr("text-anchor", "end").text(r.l);
-      else g.append("text").attr("class", "lab b").attr("x", 0).attr("y", cy - rowH / 2 + 10).text(r.l);
-      const ns = r.fs.map(d => ({ ...d, row: i, x: x(d.ops), y: cy, x0: x(d.ops) }));
-      const sim = d3.forceSimulation(ns).force("x", d3.forceX(n => n.x0).strength(1)).force("y", d3.forceY(cy).strength(0.12)).force("c", d3.forceCollide(4.2)).stop(); for (let k = 0; k < 140; k++) sim.tick();
-      ns.forEach(n => { n.y = Math.max(cy - rowH / 2 + 8, Math.min(cy + rowH / 2 - 8, n.y)); }); this.nodes.push(...ns);
-      if (r.fr) { const fx = x(r.fr.c); g.append("path").attr("d", `M${fx},${cy - 8}l7,8l-7,8l-7,-8z`).attr("fill", INK).attr("stroke", "#fff").attr("stroke-width", 1.5); } });
-    this.trail = g.append("path").attr("fill", "none").attr("stroke", INK).attr("stroke-width", 1.4).style("pointer-events", "none");
-    this.dots = g.append("g").selectAll("circle").data(this.nodes).join("circle").attr("cx", n => n.x).attr("cy", n => n.y).attr("r", 3.6).attr("stroke", "#fff").attr("stroke-width", 0.8).style("cursor", "pointer")
-      .on("mousemove", (ev, n) => { const same = this.nodes.filter(q => q.f === n.f).sort((a, b) => a.row - b.row); this.trail.attr("d", d3.line().x(q => q.x).y(q => q.y)(same)); this.dots.attr("opacity", q => q.f === n.f ? 1 : 0.25).attr("r", q => q.f === n.f ? 5.2 : 3.6);
-        showTip(ev, `<b>${n.f.name}</b><div class="t-muted">${ownName(n.f)} · ${n.f.country}</div>${trow(this.rows[n.row].l, fmtH(n.ops / UTILK) + " H100e")}${trow("Largest run in 100 days", sci(n.ops) + " operations")}`); })
-      .on("mouseleave", () => { this.trail.attr("d", null); this.dots.attr("opacity", 1).attr("r", 3.6); hideTip(); });
-    // the draggable threshold, with a count for each row and a sweep of the region beyond it
-    this.beyond = g.insert("rect", ":first-child").attr("y", 0).attr("height", hh).attr("fill", "#faf3ee");
-    const hd = (this.hd = g.append("g").style("cursor", "ew-resize").style("touch-action", "none"));
-    hd.append("rect").attr("x", -12).attr("y", -46).attr("width", 24).attr("height", hh + 46).attr("fill", "transparent");
-    hd.append("line").attr("y1", -30).attr("y2", hh).attr("stroke", INK).attr("stroke-width", 2);
-    const knob = hd.append("g").attr("transform", `translate(0,${hh})`); knob.append("circle").attr("r", 13).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 2); knob.append("path").attr("d", "M-8,0l4.5,-4.5v9zM8,0l-4.5,-4.5v9z").attr("fill", INK);
-    hd.on("mouseenter", () => knob.select("circle").attr("fill", G0)).on("mouseleave", () => knob.select("circle").attr("fill", "#fff"));
-    this.hdT = hd.append("g").attr("transform", "translate(0,-38)"); this.hdR = this.hdT.append("rect").attr("y", -13).attr("height", 26).attr("rx", 13).attr("fill", INK); this.hdTx = this.hdT.append("text").attr("class", "pill-t").attr("text-anchor", "middle").attr("dy", "0.34em").style("font-size", "12.5px");
-    this.pills = this.rows.map((r, i) => { const p = hd.append("g").attr("transform", `translate(0,${i * rowH + 13})`); p.append("rect").attr("class", "cnt-r").attr("x", 6).attr("y", -10).attr("height", 20).attr("rx", 10).attr("fill", "#fff").attr("stroke", INK).attr("stroke-width", 1.4); p.append("text").attr("class", "cnt-t").attr("x", 14).attr("dy", "0.34em"); p.datum({ n: 0 }); return p; });
-    hd.call(d3.drag().on("start drag", ev => this.move(x.invert(Math.max(0, Math.min(w, ev.x))))));
-    svg.attr("tabindex", 0).on("keydown", ev => { if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); this.move(this.th * (ev.key === "ArrowRight" ? 1.12 : 1 / 1.12)); } });
+    const narrow = W < 640, lw = narrow ? 76 : 112, rw = narrow ? 70 : 96, rh = 24, m = { t: 14, b: 52 }, n = this.rows.length, hh = n * rh, H = m.t + hh + m.b, svg = sized("f4", W, H), w = W - lw - rw, pat = hatch(svg, "f4h", R(0.55));
+    const N = d3.max(this.rows, r => r.n), x = d3.scaleLinear().domain([0, N]).nice().range([0, w]), g = svg.append("g").attr("transform", `translate(${lw},${m.t})`);
+    Object.assign(this, { x });
+    x.ticks(5).forEach(v => { g.append("line").attr("class", "grid").attr("x1", x(v)).attr("x2", x(v)).attr("y1", -4).attr("y2", hh); g.append("text").attr("class", "ax").attr("x", x(v)).attr("y", hh + 18).attr("text-anchor", "middle").text(v); });
+    axTitles(g, { x: "Facilities", xAt: [w / 2, hh + 40], y: "Quarter", yAt: [-lw + 8, 0, hh] });
+    this.rowG = g.selectAll("g.rw").data(this.rows).join("g").attr("class", "rw").attr("transform", (d, i) => `translate(0,${i * rh})`).style("cursor", "pointer");
+    this.rowG.append("rect").attr("x", -lw).attr("width", W).attr("height", rh).attr("fill", "transparent");
+    this.rowG.append("text").attr("class", "lab-xs").attr("x", -10).attr("y", rh / 2).attr("dy", "0.32em").attr("text-anchor", "end").html(d => `<tspan class="b">${d3.timeFormat("%b")(d.t)} ${d.t.getFullYear()}</tspan>`);
+    this.rowG.append("rect").attr("x", 0).attr("y", 5).attr("height", rh - 10).attr("rx", 2).attr("width", d => Math.max(0, x(d.n))).attr("fill", pat).attr("stroke", R(0.55));
+    this.bar = this.rowG.append("rect").attr("x", 0).attr("y", 5).attr("height", rh - 10).attr("rx", 2).attr("fill", R(0.55)).attr("width", 0);
+    this.lab = this.rowG.append("text").attr("class", "lab-xs").attr("x", d => x(d.n) + 6).attr("y", rh / 2).attr("dy", "0.32em");
+    this.rowG.on("mousemove", (ev, d) => { this.rowG.attr("opacity", q => q === d ? 1 : 0.35); showTip(ev, `<b>${mdate(d.t)}</b>${trow("Facilities tracked", d.n)}${trow("Could train beyond 10²⁵", d.e25)}${trow("Could train beyond 10²⁶", d.e26)}`); })
+      .on("mouseleave", () => { this.rowG.attr("opacity", 1); hideTip(); });
     this.move(this.th, false);
   },
   move(v, anim) {
-    const { x, w } = this; let px = x(Math.max(6e23, Math.min(4e27, v)));
-    [1e25, 1e26].forEach(s => { if (Math.abs(x(s) - px) < 8) px = x(s); });
-    this.th = x.invert(px); const th = this.th, dur = anim && !reduceMotion ? 400 : 0;
-    (dur ? this.hd.transition().duration(dur) : this.hd).attr("transform", `translate(${px},0)`);
-    this.beyond.attr("x", px).attr("width", w - px);
-    const e = Math.log10(th), lbl = `${(th / 10 ** Math.floor(e)).toFixed(1).replace(".0", "")}×${pow10(Math.floor(e))} ops · ${fmtH(th / UTILK)} H100s`;
-    const pl = "\u25C0  " + lbl + "  \u25B6"; this.hdTx.text(pl); this.hdR.attr("x", -(pl.length * 3.6 + 14)).attr("width", pl.length * 7.2 + 28);
-    const flip = px > w - 60;
-    this.pills.forEach((p, i) => { const n = this.rows[i].fs.filter(d => d.ops >= th).length, t = `${n} beyond`, wd = t.length * 7.4 + 18;
-      p.select("rect").attr("x", flip ? -wd - 6 : 6).attr("width", wd).attr("fill", n ? INK : "#fff");
-      const tx = p.select("text").attr("x", flip ? -wd + 2 : 14).style("fill", n ? "#fff" : INK), from = p.datum().n; p.datum({ n });
-      if (from === n || reduceMotion) tx.text(t); else tx.transition().duration(300).tween("text", function () { const f = d3.interpolateRound(from, n); return k => { this.textContent = `${f(k)} beyond`; }; }); });
-    this.dots.attr("fill", n => n.ops >= th ? R(this.col(n.ops)) : G2);
-    d3.select("#f4-name").text(`More than ${lbl.split(" ops")[0]} operations`); d3.selectAll("#f4-th button").classed("on", d => Math.abs(Math.log10(th) - Math.log10(+d[0])) < 0.01);
+    this.th = v = v >= 3e25 ? 1e26 : 1e25; const { x } = this, k = d => v === 1e26 ? d.e26 : d.e25, dur = anim && !reduceMotion ? 600 : 0;
+    (dur ? this.bar.transition().duration(dur).ease(d3.easeCubicInOut) : this.bar).attr("width", d => x(k(d)));
+    this.lab.html(d => `<tspan class="b">${k(d)}</tspan><tspan fill="#8a8279"> of ${d.n}</tspan>`);
+    const last = this.rows[this.rows.length - 1];
+    liveTitle("#f4-name", `Beyond ${v === 1e26 ? "10²⁶" : "10²⁵"} today`, `${k(last)} of ${last.n}`);
+    d3.selectAll("#f4-th button").classed("on", d => +d[0] === v);
   },
 };
+
+
+
+
+
+
+
 
 /* ================================================================
    Figure: how long open-weight models take to catch up. Each row is a
@@ -792,11 +1008,11 @@ const F5A = {
     legend("#f5a-legend", [{ type: "sq", color: R(0.55), label: "Months until an open model matched the record" }, { type: "hatch", color: INK, label: "Not yet matched: months so far" }]);
   },
   draw(W) {
-    const narrow = W < 640, lw = narrow ? 120 : 210, rw = narrow ? 30 : 150, rh = 24, m = { t: 26, b: 46 }, H = m.t + this.recs.length * rh + m.b, svg = sized("f5a", W, H), w = W - lw - rw, pat = hatch(svg, "f5ah", R(0.55));
+    const narrow = W < 640, lw = narrow ? 130 : 222, rw = narrow ? 30 : 150, rh = 24, m = { t: 30, b: 52 }, H = m.t + this.recs.length * rh + m.b, svg = sized("f5a", W, H), w = W - lw - rw, pat = hatch(svg, "f5ah", R(0.55));
     const x = d3.scaleLinear().domain([0, 16]).range([0, w]), g = svg.append("g").attr("transform", `translate(${lw},${m.t})`), hh = this.recs.length * rh;
     Object.assign(this, { g, rh });
     [0, 4, 8, 12, 16].forEach(v => { g.append("line").attr("class", "grid").attr("x1", x(v)).attr("x2", x(v)).attr("y1", -6).attr("y2", hh); g.append("text").attr("class", "ax").attr("x", x(v)).attr("y", hh + 18).attr("text-anchor", "middle").text(v); });
-    g.append("text").attr("class", "ax").attr("x", narrow ? -lw : 0).attr("y", hh + 34).text(narrow ? "Months until an open model matched" : "Months until an open-weight model matched the record");
+    axTitles(g, { x: narrow ? "Months until an open model matched" : "Months until an open-weight model matched the record", xAt: [w / 2, hh + 40], y: "Closed-model record (release date)", yAt: [-lw + 8, 0, hh] });
     const med = d3.median(this.recs.filter(d => d.o && d.c.dt >= new Date(2024, 0, 1)), d => d.lag);
     g.append("line").attr("x1", x(med)).attr("x2", x(med)).attr("y1", -4).attr("y2", hh).attr("stroke", INK).attr("stroke-dasharray", "4 3");
     { const t = `Median ${med.toFixed(1)} mo`, pw = t.length * 6.6 + 18, q = g.append("g").attr("transform", `translate(${x(med)},-14)`); q.append("rect").attr("x", -pw / 2).attr("y", -10).attr("width", pw).attr("height", 20).attr("rx", 10).attr("fill", INK); q.append("text").attr("class", "pill-t").attr("text-anchor", "middle").attr("dy", "0.34em").text(t); }
@@ -830,7 +1046,7 @@ const F5 = {
     legend("#f5-legend", [{ type: "ramp", color: `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => R(0.04 + 0.92 * t)).join(",")})`, label: "Months the best open-weight model trails, 0 to 15+" }, { type: "sq", color: "#f8f6f3", label: "No comparison that month" }]);
   },
   draw(W) {
-    const narrow = W < 640, lw = narrow ? 118 : 200, rw = narrow ? 44 : 54, rh = narrow ? 12 : 15, n = this.mon.length, w = W - lw - rw, H = 26 + this.rows.length * rh + 30, svg = sized("f5", W, H), cw = w / n;
+    const narrow = W < 640, lw = narrow ? 128 : 212, rw = narrow ? 44 : 54, rh = narrow ? 12 : 15, n = this.mon.length, w = W - lw - rw, H = 26 + this.rows.length * rh + 52, svg = sized("f5", W, H), cw = w / n;
     const gb = svg.append("g").attr("transform", `translate(${lw},22)`), self = this;
     gb.append("text").attr("class", "ax").attr("x", w + 6).attr("y", -8).text(narrow ? "Med." : "Median");
     this.brow = gb.selectAll("g.r").data(this.rows).join("g").attr("class", "r");
@@ -842,6 +1058,7 @@ const F5 = {
         .on("mouseleave", () => { self.brow.attr("opacity", 1); self.vcol.attr("opacity", 0); hideTip(); }); });
     this.brow.append("text").attr("class", "ax").attr("x", w + 8).attr("y", rh / 2).attr("dy", "0.32em").text(r => r.median_lag.toFixed(1));
     this.mon.forEach((mm, j) => { if (mm.endsWith("-01")) gb.append("text").attr("class", "ax").attr("x", j * cw).attr("y", this.rows.length * rh + 18).text(mm.slice(0, 4)); });
+    axTitles(gb, { x: "Month", xAt: [w / 2, this.rows.length * rh + 40], y: "Benchmark", yAt: [-lw + 8, 0, this.rows.length * rh] });
     this.rh = rh; this.sortRows(false);
   },
   sortRows(anim) {
@@ -914,12 +1131,13 @@ const F7 = {
     return { k: "soon", its, label: `From ${d3.min(its, i => i.s).getFullYear()}` };
   },
   draw(W) {
-    const narrow = W < 640, lw = narrow ? 92 : 170, rw = narrow ? 28 : 70, cw = (W - lw - rw) / F7J.length, rh = narrow ? 48 : 60, top = 40, H = top + F7L.length * rh + 6, svg = sized("f7", W, H);
+    const narrow = W < 640, lw = narrow ? 92 : 170, rw = narrow ? 28 : 70, cw = (W - lw - rw) / F7J.length, rh = narrow ? 48 : 60, top = 62, H = top + F7L.length * rh + 6, svg = sized("f7", W, H);
     Object.assign(this, { narrow });
+    axTitles(svg, { x: "Jurisdiction", xAt: [lw + (W - lw - rw) / 2, top - 40], y: narrow ? "Stage" : "Stage of frontier AI", yAt: [7, top, top + F7L.length * rh] });
     F7J.forEach((j, c) => svg.append("text").attr("class", "colh").attr("x", lw + c * cw + cw / 2).attr("y", top - 16).attr("text-anchor", "middle").text(narrow ? j.replace("US federal", "US").replace("California", "Calif.").replace("New York", "NY") : j));
     if (!narrow) svg.append("text").attr("class", "colh").attr("x", W - 4).attr("y", top - 16).attr("text-anchor", "end").text("Binding");
     const SHORTL = { "Chip exports": "Chip exports", "Compute clusters": "Clusters", "Training runs": "Training", "Pre-release testing": "Testing", "Incident reporting": "Incidents", "Open-weight release": "Open weights" };
-    F7L.forEach((L, r) => svg.append("text").attr("class", "lab b").attr("x", 0).attr("y", top + r * rh + rh / 2).attr("dy", "0.32em").style("font-size", narrow ? "11.5px" : null).text(narrow ? SHORTL[L] || L : L));
+    F7L.forEach((L, r) => svg.append("text").attr("class", "lab b").attr("x", 20).attr("y", top + r * rh + rh / 2).attr("dy", "0.32em").style("font-size", narrow ? "11.5px" : null).text(narrow ? SHORTL[L] || L : L));
     const cells = []; F7L.forEach((L, r) => F7J.forEach((j, c) => cells.push({ r, c, j, L })));
     const pad = narrow ? 3 : 5, iw = cw - 2 * pad, ih = rh - 2 * pad;
     this.cell = svg.append("g").selectAll("g").data(cells).join("g").attr("transform", d => `translate(${lw + d.c * cw + pad},${top + d.r * rh + pad})`);
@@ -930,7 +1148,7 @@ const F7 = {
     this.update(false);
   },
   update(anim) {
-    d3.select('#f7-t-name').text(this.when === 'now' ? 'November 2026' : 'End of 2024');
+    liveTitle('#f7-t-name', "Rules in force", this.when === 'now' ? 'November 2026' : 'end of 2024');
     const T = this.T[this.when], dur = anim && !reduceMotion ? 450 : 0, st = d => this.state(d.j, d.r, T);
     this.cell.select("rect").transition().duration(dur).attr("fill", d => ({ bind: INK, part: R(0.16), gone: "#fff", soon: "#fff", none: "#f6f3ef" })[st(d).k]).attr("stroke", d => ({ bind: "none", part: "none", gone: "#8a8279", soon: G2, none: "none" })[st(d).k]).attr("stroke-dasharray", d => st(d).k === "gone" ? "4 3" : st(d).k === "soon" ? "2 3" : null).attr("stroke-width", 1.2);
     const SHORT = { Binding: "Bind", Partial: "Part", Voluntary: "Vol.", "Not yet enforced": "Soon", Revoked: "Rev.", Rescinded: "Resc.", Lapsed: "Lapsed" }, lab = l => !this.narrow ? l : SHORT[l] || (l.startsWith("From 20") ? "’" + l.slice(7) : l.slice(0, 5));
@@ -975,8 +1193,6 @@ function idleLoop(sel, tick, every = 30) {
 }
 const pingpong = (t, n) => { const k = t % (2 * n); return k <= n ? k : 2 * n - k; };
 function loops() {
-  idleLoop("#f1-wrap", e => { if (!F1.timer && F1.mon) F1.set(pingpong(e / 226 + F1.mon.length - 1, F1.mon.length - 1)); });
-  idleLoop("#sat-wrap", e => SAT.setFrac && SAT.setFrac(0.5 - 0.38 * Math.cos(e / 1913 + Math.PI / 2)));
   const cycle = (o, per) => e => { if (!o.set || !o.keys) return; const k = Math.floor(pingpong(e / per, o.keys.length - 1) + 0.5); if (k !== o.cur) { o.cur = k; o.set(o.keys[k]); } };
   idleLoop("#cluster-wrap", e => { if (CLU.mode !== "campus") cycle(CLU, 1478)(e); }, 100);
   idleLoop("#chip-wrap", e => { if (CHIP.setF) CHIP.setF(0.5 + 0.5 * Math.cos(e / 2200)); }, 40);
@@ -986,7 +1202,9 @@ function loops() {
   stepper("#f5a-wrap", 3600, k => { if (!F5A.layout) return; F5A.order = F5A.order === "date" ? "lag" : "date"; d3.selectAll("#f5a-sort button").classed("on", d => d[0] === F5A.order); F5A.layout(true); });
   stepper("#f5-wrap", 3600, k => { if (!F5.sortRows) return; const o = ["median", "released", "latest"], n = o[(o.indexOf(F5.sort) + 1) % 3]; F5.sort = n; d3.selectAll("#f5-sort button").classed("on", d => d[0] === n); F5.sortRows(true); });
   stepper("#f7-wrap", 3200, k => { if (!F7.update) return; F7.when = F7.when === "now" ? "y2024" : "now"; d3.selectAll("#f7-t button").classed("on", d => d[0] === F7.when); F7.update(true); });
-  idleLoop("#f4-wrap", e => { if (F4.move) F4.move(10 ** (24.7 + 2.3 * (0.5 - 0.5 * Math.cos(e / 2261 + 1.7)))); }, 60);
+  stepper("#f4-wrap", 3200, k => { if (F4.rowG) F4.move(k % 2 ? 1e25 : 1e26, true); });
+  stepper("#f1-wrap", 3000, k => F1.cycle(k));
+  idleLoop("#sat-wrap", e => { if (SAT.setFrac && !SAT.timer && !SAT.touched) SAT.setFrac(0.5 - 0.38 * Math.cos(e / 1913 + Math.PI / 2)); });
 }
 
 /* ---------------- reading mode: the full explorable article, or the figures alone ---------------- */

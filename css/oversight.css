@@ -293,7 +293,188 @@ main figure figcaption sup { top: -.45em; } main figure figcaption sub { top: .2
 /* v27: chart keys sit like the illustrations' keys: a single entry runs the full width */
 
 /* v28: on data charts the numbered key reads as one more line of the legend: same type, size and colour */
-#f2-key, #f3-key { columns: auto; margin: 2px 0 0 !important; font-size: 13px; }
-#f2-key li, #f3-key li { font-size: 13px; line-height: 20px; color: #5f6368; padding: 2px 0; gap: 7px; align-items: baseline; }
-#f2-key li b, #f3-key li b { font-weight: 500; color: #3c4043; }
-#f2-key .pk-n, #f3-key .pk-n { width: 15px; height: 15px; line-height: 15px; font-size: 9.5px; top: -1px; }
+#f2-key, #f3-key, #f4-key { columns: auto; margin: 2px 0 0 !important; font-size: 13px; }
+#f2-key li, #f3-key li, #f4-key li { font-size: 13px; line-height: 20px; color: #5f6368; padding: 2px 0; gap: 7px; align-items: baseline; }
+#f2-key li b, #f3-key li b, #f4-key li b { font-weight: 500; color: #3c4043; }
+#f2-key .pk-n, #f3-key .pk-n, #f4-key .pk-n { width: 15px; height: 15px; line-height: 15px; font-size: 9.5px; top: -1px; }
+
+/* v29: packets, heat, coolant and tensor cores in Figures 4 and 8 */
+@keyframes pkt { to { stroke-dashoffset: -60; } }
+#cluster .pkt, #chip .pkt { stroke-dasharray: 0.1 29.9; animation: pkt 1.6s linear infinite; }
+@keyframes heat { 0% { transform: translateY(3px); opacity: 0; } 40% { opacity: .7; } 100% { transform: translateY(-11px); opacity: 0; } }
+#cluster .heat { animation: heat 2.6s ease-out infinite; }
+#chip .cflow { stroke-dasharray: 3 5; animation: flowdash 1s linear infinite; }
+#chip .bus { stroke-dasharray: 1.5 2.5; animation: flowdash .7s linear infinite; }
+@keyframes tcp { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+#chip .tc { animation: tcp 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { #cluster .pkt, #chip .pkt, #cluster .heat, #chip .cflow, #chip .bus, #chip .tc { animation: none; } }
+
+/* v31: counts beyond the line in Figure 9 */
+svg text.f4-n { font-size: 15px; font-weight: 500; fill: #bdb6ad; font-variant-numeric: tabular-nums; }
+svg text.f4-n.on { fill: #ad1759; }
+
+/* v37: axis titles, one style on every chart */
+svg text.axt { font-size: 12px; font-weight: 500; fill: #5f6368; letter-spacing: .01em; }
+
+/* v40: Figure 9 counts as plain text with a white halo */
+#f4 text.cnt-t { font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+
+/* v41: Figure 9 monthly counts */
+#f4 text.f4-c { font-size: 10.5px; fill: #bdb6ad; font-variant-numeric: tabular-nums; }
+#f4 text.f4-c.on { fill: #3c4043; }
+
+/* v42: Figure 10 labels keep a white edge where the median line passes behind them */
+#f5a text.lab-xs { paint-order: stroke; stroke: #fff; stroke-width: 11px; stroke-linejoin: round; }
+
+/* v45: Figure 2 strip and grid */
+#f1-tl text.tl-m, #f1-grid text.tl-m { font-size: 11.5px; fill: #5f6368; }
+#f1-tl, #f1-grid { display: block; }
+
+/* v46: Figure 2 county explorer */
+#f1 text.pick-num { font-size: 12px; font-weight: 600; fill: #fff; }
+#f1 { display: block; }
+
+/* v47: Figure 1, six sites */
+.sat-tiles { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; }
+.sat-tile { font: inherit; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.sat-mini { position: relative; overflow: hidden; border-radius: 4px; background: #e0dad3; outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .15s, transform .15s; }
+.sat-tile:hover .sat-mini { transform: translateY(-2px); }
+.sat-tile.on .sat-mini { outline-color: #121317; }
+.sat-mini .sat-layer img { width: 256px; height: 256px; }
+.sat-mini-div { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.4); }
+.sat-cap { display: grid; grid-template-columns: auto 1fr; column-gap: 7px; align-items: baseline; font-size: 12.5px; line-height: 1.3; color: #5f6368; }
+.sat-cap em { grid-row: 1 / span 2; font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: #121317; color: #fff; font-size: 10px; font-weight: 600; position: relative; top: 2px; }
+.sat-tile.on .sat-cap em { background: #ad1759; }
+.sat-cap b { font-weight: 500; color: #3c4043; }
+.sat-cap small { font-size: 11.5px; color: #8a8279; }
+.sat-card strong { font-weight: 600; color: #ad1759; }
+
+.sat-card { max-width: 340px; }
+
+/* v48: Figure 1 time-lapse */
+.sat-right { position: absolute; inset: 0; }
+#sat-tl { display: block; } #sat-tl text.tl-m { font-size: 11.5px; fill: #5f6368; }
+
+/* v49: Figure 1 captions */
+.sat-chip { position: absolute; top: 12px; z-index: 2; padding: 4px 11px; border-radius: 13px; background: rgba(255,255,255,.92); color: #121317; font-size: 12.5px; font-weight: 500; line-height: 18px; pointer-events: none; }
+svg text.sat-sc { font-size: 11.5px; font-weight: 500; fill: #3c4043; }
+.sat-cap { display: grid; grid-template-columns: 17px minmax(0, 1fr); column-gap: 7px; row-gap: 1px; align-items: center; }
+.sat-cap em { grid-row: 1 / span 2; top: 0; align-self: start; margin-top: 1px; }
+.sat-cap b, .sat-cap small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sat-cap b { font-size: 13px; line-height: 18px; }
+.sat-cap small { font-size: 11.5px; line-height: 15px; }
+
+/* v50: Figure 1 thumbnails named by a chip on the image, like the main view's labels */
+.sat-chip-s { top: auto; bottom: 7px; left: 7px; padding: 2px 9px; border-radius: 11px; font-size: 12px; line-height: 17px; }
+.sat-tile.on .sat-chip-s { background: #121317; color: #fff; }
+
+/* v53: Figure 1 film strip */
+.sat-film { margin: 12px 0 6px; }
+.sat-film-row { display: flex; }
+.sat-frame { flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; display: flex; flex-direction: column; gap: 6px; font: inherit; text-align: left; }
+.sat-frame .sat-mini { opacity: .55; transition: opacity .3s, outline-color .2s; }
+.sat-frame.past .sat-mini, .sat-frame.on .sat-mini, .sat-frame:hover .sat-mini { opacity: 1; }
+.sat-frame.on .sat-mini { outline-color: #121317; }
+.sat-frame span { font-size: 12px; color: #8a8279; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sat-frame.on span { color: #121317; font-weight: 500; }
+.sat-prog { height: 2px; margin-top: 8px; background: #e8eaed; border-radius: 1px; overflow: hidden; }
+.sat-prog i { display: block; height: 100%; width: 0; background: #ad1759; }
+
+/* v55: Figure 1 wipe */
+#sat-wrap { cursor: ew-resize; }
+.sat-frame.prev .sat-mini { outline-color: #bdb6ad; }
+#sat-vs { font-size: 14px; color: #5f6368; }
+
+/* v56: Figure 1 before and after, with a column of site previews */
+.sat-lay { display: grid; grid-template-columns: minmax(0, 1fr) 172px; gap: 16px; align-items: start; }
+.sat-main { min-width: 0; }
+.sat-side { display: flex; flex-direction: column; gap: 10px; }
+.sat-pv { font: inherit; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+.sat-pv .sat-mini { opacity: .72; transition: opacity .2s, outline-color .2s; }
+.sat-pv:hover .sat-mini, .sat-pv.on .sat-mini { opacity: 1; }
+.sat-pv.on .sat-mini { outline-color: #121317; }
+.sat-pv span { font-size: 12.5px; line-height: 16px; color: #5f6368; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sat-pv.on span { color: #121317; font-weight: 500; }
+#sat-wrap { cursor: ew-resize; }
+@media (max-width: 900px) { .sat-lay { grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; } }
+@media (max-width: 460px) { .sat-lay { grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; } .sat-pv span { font-size: 11px; } }
+
+/* v57: Figure 1 previews on the left of the image */
+.sat-lay { grid-template-columns: 172px minmax(0, 1fr); }
+.sat-side { order: -1; }
+@media (max-width: 900px) { .sat-lay { grid-template-columns: 120px minmax(0, 1fr); } }
+@media (max-width: 460px) { .sat-lay { grid-template-columns: 84px minmax(0, 1fr); } }
+
+/* v58: Figure 1 previews as a two-column grid the height of the image */
+.sat-lay { grid-template-columns: 220px minmax(0, 1fr); gap: 14px; }
+.sat-side { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.sat-pv { gap: 5px; }
+.sat-pv .sat-mini { border-radius: 4px; }
+.sat-pv span { font-size: 12px; line-height: 16px; }
+.sat-place { font-size: 15px; color: #5f6368; margin-left: 6px; }
+@media (max-width: 900px) { .sat-lay { grid-template-columns: 160px minmax(0, 1fr); gap: 10px; } .sat-side { gap: 8px; } }
+@media (max-width: 460px) { .sat-lay { grid-template-columns: 84px minmax(0, 1fr); } .sat-side { grid-template-columns: 1fr; } }
+
+/* v59: Figure 1 preview panel, the height of the image */
+.sat-side { display: flex; flex-direction: column; box-sizing: border-box; padding: 10px; background: #f6f4f1; border-radius: 4px; overflow: hidden; }
+.sat-side-h { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #8a8279; height: 18px; line-height: 18px; margin-bottom: 8px; }
+.sat-side-g { display: grid; align-content: start; }
+.sat-pv { gap: 4px; }
+.sat-pv span { height: 16px; }
+.sat-pv .sat-mini { outline-offset: 1px; }
+@media (max-width: 460px) { .sat-side { padding: 6px; } }
+
+/* v60: Figure 1 previews as a list, edge to edge with the main image */
+.sat-lay { grid-template-columns: 236px minmax(0, 1fr); gap: 16px; }
+.sat-side { display: flex; flex-direction: column; justify-content: space-between; padding: 0; background: none; border-radius: 0; overflow: visible; }
+.sat-pv { flex-direction: row; align-items: center; gap: 11px; width: 100%; }
+.sat-pv .sat-mini { flex: none; border-radius: 3px; opacity: .8; outline-offset: 2px; }
+.sat-pv-t { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.sat-pv-t b, .sat-pv-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sat-pv-t b { font-size: 13.5px; font-weight: 400; color: #5f6368; line-height: 18px; }
+.sat-pv-t small { font-size: 12px; color: #9aa0a6; line-height: 16px; }
+.sat-pv.on .sat-pv-t b { color: #121317; font-weight: 500; }
+.sat-pv:hover .sat-pv-t b { color: #121317; }
+.sat-pv span { height: auto; }
+@media (max-width: 900px) { .sat-lay { grid-template-columns: 190px minmax(0, 1fr); gap: 12px; } }
+@media (max-width: 460px) { .sat-lay { grid-template-columns: 76px minmax(0, 1fr); gap: 8px; } }
+
+
+/* v61: bigger previews */
+.sat-lay { grid-template-columns: 300px minmax(0, 1fr); }
+@media (max-width: 900px) { .sat-lay { grid-template-columns: 230px minmax(0, 1fr); } }
+@media (max-width: 460px) { .sat-lay { grid-template-columns: 96px minmax(0, 1fr); } }
+
+.sat-h { font-weight: 500; color: #ad1759; }
+.sat-place { margin-left: 2px; }
+
+/* v62: previews in a row beneath the image, larger */
+.sat-lay { display: block; }
+.sat-side { display: grid !important; flex-direction: initial; height: auto !important; margin-top: 14px; justify-content: space-between; padding: 0; background: none; }
+.sat-pv { flex-direction: column !important; align-items: flex-start !important; gap: 6px !important; height: auto !important; width: auto; }
+.sat-pv .sat-mini { border-radius: 4px; opacity: .78; outline-offset: 2px; }
+.sat-pv-n { font-size: 12.5px; line-height: 16px; color: #5f6368; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sat-pv.on .sat-pv-n { color: #121317; font-weight: 500; }
+.sat-side { gap: revert-layer; }
+
+.sat-lead { color: #5f6368; }
+
+/* v66: live titles, and Figure 9's count column */
+.t-lead { color: #5f6368; }
+#f4 text.f4-v { font-size: 12.5px; font-variant-numeric: tabular-nums; fill: #9aa0a6; }
+#f4 text.f4-v tspan.on { fill: #121317; font-weight: 500; }
+
+/* v70: the hero campus, larger and alive */
+@media (min-width: 1000px) { .hero { grid-template-columns: minmax(0, 640px) minmax(0, 520px); gap: 28px; } }
+.hero-img { background: radial-gradient(120% 90% at 50% 40%, #fbf9f6 0%, #f3efe9 100%); border-radius: 22px; padding: 10px 8px; box-shadow: inset 0 0 0 1px rgba(69,64,58,.06); }
+#hero-map .pop { animation: heroPop .8s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes heroPop { from { opacity: 0; transform: translateY(-14px); } }
+#hero-map .fan { transform-box: fill-box; transform-origin: center; animation: heroSpin 1.4s linear infinite; }
+@keyframes heroSpin { to { transform: rotate(360deg); } }
+#hero-map .led { animation: heroBlink 1.2s steps(2, jump-none) infinite; }
+@keyframes heroBlink { 50% { opacity: .25; } }
+#hero-map .pflow { stroke-dasharray: 4 8; animation: flowdash 1s linear infinite; }
+#hero-map .steam { animation: heroSteam 3.6s ease-out infinite; }
+@keyframes heroSteam { 0% { transform: translateY(4px) scale(.6); opacity: 0; } 30% { opacity: .75; } 100% { transform: translateY(-16px) scale(1.5); opacity: 0; } }
+#hero-map .steam { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { #hero-map .pop, #hero-map .fan, #hero-map .led, #hero-map .pflow, #hero-map .steam { animation: none; } }
