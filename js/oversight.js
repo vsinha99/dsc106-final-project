@@ -156,6 +156,17 @@ function hero() {
   items.sort((a1, b1) => a1.k - b1.k).forEach((it, i) => { const g = root.append("g").attr("class", "pop").style("animation-delay", `${Math.min(1400, it.k * 14)}ms`); it.draw(g); });
   // frame the drawing tightly so it fills its card
   const bb = root.node().getBBox(); svg.attr("viewBox", `${bb.x - 8} ${bb.y - 16} ${bb.width + 16} ${bb.height + 26}`);
+  // traffic on the front roads: lorries and cars driving the ring road, drawn last so they pass in front of the site
+  { const route = `M${pp(3, 38.2, 0)}L${pp(54.2, 38.2, 0)}L${pp(54.2, 3, 0)}`, dx = s * 0.866, dy = s * 0.5;
+    const veh = (len, col, dur, delay) => { const g = root.append("g");
+      const l = len, w = 0.9, h = 0.8, q = (x, y, z) => [(x - y) * dx, (x + y) * dy - z * s].join(",");
+      g.append("path").attr("d", `M${q(-l / 2, w / 2, 0)}L${q(l / 2, w / 2, 0)}L${q(l / 2, w / 2, h)}L${q(-l / 2, w / 2, h)}Z`).attr("fill", d3.color(col).darker(0.6));
+      g.append("path").attr("d", `M${q(l / 2, -w / 2, 0)}L${q(l / 2, w / 2, 0)}L${q(l / 2, w / 2, h)}L${q(l / 2, -w / 2, h)}Z`).attr("fill", d3.color(col).darker(1));
+      g.append("path").attr("d", `M${q(-l / 2, -w / 2, h)}L${q(l / 2, -w / 2, h)}L${q(l / 2, w / 2, h)}L${q(-l / 2, w / 2, h)}Z`).attr("fill", col);
+      g.append("animateMotion").attr("dur", dur + "s").attr("begin", -delay + "s").attr("repeatCount", "indefinite").attr("path", route).attr("rotate", "0"); };
+    veh(2.4, "#f3eee7", 16, 0); veh(1.3, "#121317", 11, 3); veh(1.3, R(0.55), 12.5, 7.5); veh(2.4, "#f3eee7", 16, 9); }
+  // data leaving the site: pulses along the fibre route out of the far corner
+  { const d = `M${pp(16.8, 2, 0.02)}L${pp(16.8, -4, 0.02)}`; root.append("path").attr("d", d).attr("stroke", "#6b645c").attr("stroke-width", 1.2).attr("fill", "none"); root.append("path").attr("d", d).attr("class", "dflow").attr("stroke", "#121317").attr("stroke-width", 1.6).attr("fill", "none"); }
 }
 
 /* ---------------- rules over time ---------------- */

@@ -465,9 +465,9 @@ svg text.sat-sc { font-size: 11.5px; font-weight: 500; fill: #3c4043; }
 #f4 text.f4-v tspan.on { fill: #121317; font-weight: 500; }
 
 /* v70: the hero campus, larger and alive */
-@media (min-width: 1000px) { .hero { grid-template-columns: minmax(0, 640px) minmax(0, 520px); gap: 28px; } }
+@media (min-width: 1000px) { .hero { grid-template-columns: minmax(0, 700px) minmax(0, 440px); gap: 32px; } }
 .hero-img { background: radial-gradient(120% 90% at 50% 40%, #fbf9f6 0%, #f3efe9 100%); border-radius: 22px; padding: 10px 8px; box-shadow: inset 0 0 0 1px rgba(69,64,58,.06); }
-#hero-map .pop { animation: heroPop .8s cubic-bezier(.2,.8,.2,1) both; }
+#hero-map .pop { animation: none; }
 @keyframes heroPop { from { opacity: 0; transform: translateY(-14px); } }
 #hero-map .fan { transform-box: fill-box; transform-origin: center; animation: heroSpin 1.4s linear infinite; }
 @keyframes heroSpin { to { transform: rotate(360deg); } }
@@ -478,3 +478,5 @@ svg text.sat-sc { font-size: 11.5px; font-weight: 500; fill: #3c4043; }
 @keyframes heroSteam { 0% { transform: translateY(4px) scale(.6); opacity: 0; } 30% { opacity: .75; } 100% { transform: translateY(-16px) scale(1.5); opacity: 0; } }
 #hero-map .steam { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { #hero-map .pop, #hero-map .fan, #hero-map .led, #hero-map .pflow, #hero-map .steam { animation: none; } }
+#hero-map .dflow { stroke-dasharray: 2 6; animation: flowdash .7s linear infinite reverse; }
+@media (prefers-reduced-motion: reduce) { #hero-map .dflow { animation: none; } }
