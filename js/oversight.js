@@ -1402,14 +1402,25 @@ function idleLoop(sel, tick, every = 30) {
   LOOPS.push({ run: () => { busy = false; run(); }, halt: () => { busy = true; halt(); } });
 }
 const LOOPS = [];
+// Figures 4 and 8 step through their views and back while playing; any click, drag or key on the figure stops the tour until play is pressed
+function tour(wrap, segId, btnId, per) {
+  const el = document.querySelector(wrap), btn = d3.select("#" + btnId); if (!el || btn.empty()) return; const fig = el.closest("figure") || el;
+  let playing = !reduceMotion, seen = false, timer = null, k = 0;
+  const icon = () => btn.html(playing ? PAUSE : PLAY).attr("aria-label", playing ? "Pause" : "Play");
+  const step = () => { const bs = [...document.querySelectorAll(`#${segId} button`)]; if (bs.length < 2) return; const cur = bs.findIndex(b => b.classList.contains("on")); k++; const i = Math.round(pingpong(k, bs.length - 1)); if (i !== cur) bs[i].click(); };
+  const sync = () => { clearInterval(timer); timer = null; if (playing && seen) { const bs = [...document.querySelectorAll(`#${segId} button`)]; k = Math.max(0, bs.findIndex(b => b.classList.contains("on"))); timer = setInterval(step, per); } };
+  btn.on("click", () => { playing = !playing; icon(); sync(); if (playing) step(); });
+  ["pointerdown", "keydown", "wheel"].forEach(ev => fig.addEventListener(ev, e => { if (e.target.closest && e.target.closest("#" + btnId)) return; if (playing) { playing = false; icon(); sync(); } }, { passive: true }));
+  new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; sync(); }), { threshold: 0.2 }).observe(fig);
+  icon();
+}
 const pingpong = (t, n) => { const k = t % (2 * n); return k <= n ? k : 2 * n - k; };
 function loops() {
   const cycle = (o, per) => e => { if (!o.set || !o.keys) return; const k = Math.floor(pingpong(e / per, o.keys.length - 1) + 0.5); if (k !== o.cur) { o.cur = k; o.set(o.keys[k]); } };
   idleLoop("#f2-wrap", e => { if (F2.hd) { const a = +new Date(2024, 3, 1), f = 0.5 + 0.5 * Math.cos(e / 2609); F2.count(new Date(a + (+NOW - a) * f)); } }, 60);
   const stepper = (sel, per, fn) => { let last = -1; idleLoop(sel, e => { const k = Math.floor(e / per); if (k !== last) { last = k; fn(k); } }, 200); };
-  const tour = (wrap, segId, per) => stepper(wrap, per, k => { const bs = document.querySelectorAll(`#${segId} button`); if (bs.length < 2) return; const i = Math.round(pingpong(k + 1, bs.length - 1)); if (!bs[i].classList.contains("on")) bs[i].click(); });
-  tour("#cluster-wrap", "cluster-view", 2600);
-  tour("#chip-wrap", "chip-view", 2600);
+  tour("#cluster-wrap", "cluster-view", "cluster-play", 3600);
+  tour("#chip-wrap", "chip-view", "chip-play", 2800);
   stepper("#f3-wrap", 2600, k => { if (!F3.g) return; const r = F3R[(F3R.findIndex(q => q.k === F3.sel) + 1) % F3R.length]; F3.sel = r.k; d3.selectAll("#f3-pick button").classed("on", d => d[0] === r.k); F3.focus(true); });
   stepper("#f5a-wrap", 3600, k => { if (!F5A.layout) return; F5A.order = F5A.order === "date" ? "lag" : "date"; d3.selectAll("#f5a-sort button").classed("on", d => d[0] === F5A.order); F5A.layout(true); });
   idleLoop("#f5-wrap", e => { if (!F5.vcol || !F5.cw) return; const j = Math.floor(e / 260) % F5.mon.length; F5.vcol.attr("x", j * F5.cw).attr("opacity", 0.8); }, 260);

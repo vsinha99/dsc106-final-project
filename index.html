@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap">
 <link rel="stylesheet" href="css/p3.css?v=16">
-<link rel="stylesheet" href="css/oversight.css?v=233">
+<link rel="stylesheet" href="css/oversight.css?v=234">
 </head>
 <body>
 <div class="topbar"><span class="brand"><b>DSC 106</b> Final Project</span><div class="seg view-seg" id="view-toggle" role="group" aria-label="Reading mode"></div></div>
@@ -72,7 +72,7 @@
   <p>The US reporting duty began on 26 January 2024, when the Department of Commerce sent a mandatory survey under the Defense Production Act to the companies it identified as developing frontier models or large computing clusters<a class="cite" href="#r19">19</a>. Two kinds of company had to report: developers training a model with more than 10<sup>26</sup> operations, and owners of a computing cluster able to perform more than 10<sup>20</sup> operations per second over a fast network<a class="cite" href="#r1">1</a>. In September 2024 the Bureau of Industry and Security proposed making the reports quarterly and estimated that no more than fifteen companies would cross the thresholds<a class="cite" href="#r20">20</a>. Executive Order 14148 revoked the underlying order on 20 January 2025, before the quarterly rule was finalised<a class="cite" href="#r2">2</a>. The figure below shows what a cluster at the 10<sup>20</sup> threshold contains.</p>
   <figure class="fig fig-full illus">
     <p class="fig-k">Figure 4</p>
-    <div class="fig-toolbar"><span class="rp-date" id="cluster-name"></span><div class="seg" id="cluster-view" role="group" aria-label="Scale"></div></div>
+    <div class="fig-toolbar"><button class="play" id="cluster-play" aria-label="Pause"></button><span class="rp-date" id="cluster-name"></span><div class="seg" id="cluster-view" role="group" aria-label="Scale"></div></div>
     <div class="fig-stage chart" id="cluster-wrap"><svg id="cluster" role="img" aria-label="Cutaway illustration of a data hall: rows of accelerator racks, an overhead network fabric, liquid cooling loops, chillers and a substation, with a detail view of one server"></svg></div>
     <ol class="parts" id="cluster-parts"></ol>
     <figcaption><b>Figure 4.</b> What a cluster above the former threshold contains. The threshold of 10<sup>20</sup> operations per second corresponds to about 50,000 H100s working as one machine, joined by a network fast enough to train a single model. Switch to the threshold to see the 25 halls a cluster of that size needs.</figcaption>
@@ -115,7 +115,7 @@
   </figure>
   <figure class="fig fig-full illus">
     <p class="fig-k">Figure 8</p>
-    <div class="fig-toolbar"><span class="rp-date" id="chip-name"></span><div class="seg" id="chip-view" role="group" aria-label="View"></div></div>
+    <div class="fig-toolbar"><button class="play" id="chip-play" aria-label="Pause"></button><span class="rp-date" id="chip-name"></span><div class="seg" id="chip-view" role="group" aria-label="View"></div></div>
     <div class="fig-stage chart" id="chip-wrap"><svg id="chip" role="img" aria-label="Exploded illustration of an Nvidia H100 package: module board, substrate, interposer, processor and memory, and cold plate"></svg></div>
     <ol class="parts" id="chip-parts"></ol>
     <figcaption><b>Figure 8.</b> Inside one H100, which performs 989 trillion 16-bit operations per second. Drag the drawing up or down, or use the buttons, to pull the layers apart or press them together; the circle shows the compute units inside the die. Specifications from Nvidia's H100 data sheet and architecture paper; drawing not to scale.</figcaption>
@@ -274,6 +274,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="vendor/d3.v7.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/oversight.js?v=233"></script>
+<script src="js/oversight.js?v=234"></script>
 </body>
 </html>
