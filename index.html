@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap">
 <link rel="stylesheet" href="css/p3.css?v=16">
-<link rel="stylesheet" href="css/oversight.css?v=262">
+<link rel="stylesheet" href="css/oversight.css?v=265">
 </head>
 <body>
 <div class="topbar"><span class="brand"><b>DSC 106</b> Final Project</span><div class="seg view-seg" id="view-toggle" role="group" aria-label="Reading mode"></div></div>
@@ -107,13 +107,11 @@
   <h2>Fixed thresholds are overtaken within months</h2>
   <p>Compute thresholds were set to capture a handful of frontier developers, and they stay fixed while the capacity to exceed them spreads. At the start of 2024, four tracked facilities could perform a 10<sup>26</sup>-operation run within 100 days. By November 2026, seventy-five could, and at the EU's threshold of 10<sup>25</sup> the count rose from seven to seventy-seven. A rule that names a fixed number of operations therefore reaches a growing set of operators each year, while the systems at the frontier move further above it.</p>
     <p>The arithmetic behind these counts starts with a single chip. One H100 performs about 989 trillion 16-bit operations per second. At the 40% utilisation typical of large training runs it delivers about 3.4&times;10<sup>21</sup> operations in 100 days, so a 10<sup>25</sup>-operation run needs about 2,900 of them working together, and a 10<sup>26</sup>-operation run about 29,000.</p>
-  <figure class="fig fig-full h1">
+  <figure class="fig fig-full photo">
     <p class="fig-k">Figure 7</p>
-    <div class="fig-toolbar"><span class="rp-date">One H100, the unit of computing power</span></div>
-    <div class="h1-photo"><svg class="h1-svg" viewBox="0 110 1600 730" role="img" aria-label="An Nvidia H100 accelerator card in its PCIe form, with its heatsink, exhaust, connector and contents labelled"><image href="https://commons.wikimedia.org/wiki/Special:FilePath/NVIDIA_H100_(%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan)_001.png?width=1600" x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/><path d="M760,262L760,168" stroke="#fff" stroke-width="2" fill="none" opacity=".85"/><circle cx="760" cy="262" r="7" fill="#fff" stroke="#121317" stroke-width="3"/><text x="800" y="150" text-anchor="start" class="h1-ch" fill="#fff">Passive heatsink</text><text x="800" y="182" text-anchor="start" class="h1-cs" fill="#c9c2ba">no fan: the server's own air carries off up to 350 W</text><path d="M262,420L150,420" stroke="#fff" stroke-width="2" fill="none" opacity=".85"/><circle cx="262" cy="420" r="7" fill="#fff" stroke="#121317" stroke-width="3"/><text x="36" y="360" text-anchor="start" class="h1-ch" fill="#fff">Exhaust</text><text x="36" y="392" text-anchor="start" class="h1-cs" fill="#c9c2ba">hot air leaves here</text><path d="M600,692L600,760" stroke="#121317" stroke-width="2" fill="none" opacity=".85"/><circle cx="600" cy="692" r="7" fill="#121317" stroke="#fff" stroke-width="3"/><text x="640" y="784" text-anchor="start" class="h1-ch" fill="#121317">PCIe Gen 5 connector</text><text x="640" y="816" text-anchor="start" class="h1-cs" fill="#6b645c">128 GB/s to the server's processors</text><path d="M1190,470L1400,470" stroke="#fff" stroke-width="2" fill="none" opacity=".85"/><circle cx="1190" cy="470" r="7" fill="#fff" stroke="#121317" stroke-width="3"/><text x="1352" y="522" text-anchor="start" class="h1-ch" fill="#fff">Inside</text><text x="1352" y="554" text-anchor="start" class="h1-cs" fill="#c9c2ba">a GH100 processor</text><text x="1352" y="582" text-anchor="start" class="h1-cs" fill="#c9c2ba">and 80 GB memory</text></svg></div>
-    <div class="h1-specs"><div><b>756</b><span>trillion operations a second</span><i>16-bit, dense</i></div><div><b>80 GB</b><span>of HBM2e memory</span><i>beside the processor</i></div><div><b>2.0 TB/s</b><span>memory bandwidth</span><i>to that memory</i></div><div><b>350 W</b><span>maximum power</span><i>as much as a desktop PC</i></div></div>
-    <p class="h1-note">This is the PCIe card. The SXM module drawn in Figure 8 runs the same processor faster, at 989 trillion operations a second, 3.35 TB/s and 700 W; its output is the H100-equivalent this article counts in.</p>
-    <figcaption><b>Figure 7.</b> An Nvidia H100 in its PCIe form, with its parts labelled; specifications from Nvidia's H100 data sheet. Epoch measures AI computing power in H100-equivalents; the largest facility in this article holds about 1.5 million. Photo: 极客湾 Geekerwan, <a href="https://commons.wikimedia.org/wiki/File:NVIDIA_H100_(%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan)_001.png">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>; cropped.</figcaption>
+    <div class="fig-toolbar"><span class="rp-date">Four Nvidia H100 accelerators</span></div>
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/NVIDIA_H100_%28%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan%29_004.png/1920px-NVIDIA_H100_%28%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan%29_004.png" alt="Four Nvidia H100 accelerator cards standing in a row" loading="lazy">
+    <figcaption><b>Figure 7.</b> Four Nvidia H100 accelerators. Epoch measures AI computing power in H100-equivalents, the output of one of these chips; the largest facility in this article holds about 1.5 million. Photo: 极客湾 Geekerwan, <a href="https://commons.wikimedia.org/wiki/File:NVIDIA_H100_(%E6%9E%81%E5%AE%A2%E6%B9%BEGeekerwan)_004.png">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>; cropped.</figcaption>
   </figure>
   <figure class="fig fig-full illus">
     <p class="fig-k">Figure 8</p>
@@ -277,6 +275,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="vendor/d3.v7.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/oversight.js?v=262"></script>
+<script src="js/oversight.js?v=265"></script>
 </body>
 </html>

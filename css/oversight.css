@@ -644,16 +644,3 @@ svg text.lens-n { font-size: 8px; font-weight: 500; fill: #fff; pointer-events: 
 
 
 
-/* v112: Figure 7, the card labelled in place, engineering-drawing style, with its headline specifications beneath */
-.h1-photo { border-radius: 10px; overflow: hidden; background: #121317; }
-.h1-svg { display: block; width: 100%; height: auto; }
-.h1-svg .h1-ch { font-size: 30px; font-weight: 500; letter-spacing: .005em; }
-.h1-svg .h1-cs { font-size: 24px; }
-.h1-specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px !important; border-top: 1px solid #121317; }
-.h1-specs div { padding: 12px 14px 4px 0; display: flex; flex-direction: column; }
-.h1-specs div + div { padding-left: 14px; border-left: 1px solid #ece8e3; }
-.h1-specs b { font-size: 26px; line-height: 32px; font-weight: 400; color: #121317; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.h1-specs span { font-size: 13px; line-height: 18px; color: #3c4043; margin-top: 2px; }
-.h1-specs i { font-style: normal; font-size: 12px; line-height: 17px; color: #8a8279; }
-.h1-note { font-size: 13.5px; line-height: 21px; color: #5f6368; margin: 12px 0 0 !important; }
-@media (max-width: 640px) { .h1-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .h1-specs div:nth-child(3) { padding-left: 0; border-left: 0; } .h1-specs b { font-size: 21px; line-height: 26px; } .h1-svg .h1-ch { font-size: 40px; } .h1-svg .h1-cs { display: none; } }
