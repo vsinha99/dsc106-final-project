@@ -463,7 +463,7 @@ const F1 = {
     d3.select("#f1-play").html(PAUSE).attr("aria-label", "Pause");
     const t0 = performance.now(), f0 = this.tf; this.timer = d3.timer(() => { const f = Math.min(n, f0 + (performance.now() - t0) / 300); this.set(f); if (f >= n) this.stop(); });
   },
-  stop() { if (this.timer) this.timer.stop(); this.timer = null; d3.select("#f1-play").html(PLAY).attr("aria-label", "Play"); }
+  stop() { if (this.timer) this.timer.stop(); this.timer = null; }
 };
 
 /* ================================================================
@@ -540,7 +540,7 @@ const SAT = {
       this.open(SAT_SITES[i], 0, () => { this.timer = this.timer && d3.timeout(() => next(false), 1500); }); };
     this.timer = true; next(true);
   },
-  stop() { if (this.timer && this.timer.stop) this.timer.stop(); this.timer = null; d3.select("#sat-play").html(PLAY).attr("aria-label", "Play"); },
+  stop() { if (this.timer && this.timer.stop) this.timer.stop(); this.timer = null; },
 };
 
 
@@ -1433,18 +1433,19 @@ function linkKey(svgSel, listSel, onFocus = () => {}) {
 }
 
 /* ---------------- idle loops: a figure animates back and forth while it is on screen and nobody is using it ---------------- */
-function idleLoop(sel, tick, every = 30) {
+function idleLoop(sel, tick, every = 30, onPlay = null) {
   const el = document.querySelector(sel); if (!el) return; const fig = el.closest("figure") || el;
   let timer = null, seen = false, busy = false, wake = null, t0 = 0, last = -1e9, px = null, py = null, playing = !reduceMotion;
   // a play button in the figure's toolbar, unless the figure already has its own
-  const tb = fig.querySelector(".fig-toolbar"); let btn = null;
-  if (tb && !tb.querySelector(".play")) { btn = document.createElement("button"); btn.className = "play"; tb.prepend(btn); }
+  // the figure's play button: its own if it has one (taken over, so one button runs all its motion), otherwise a new one
+  const tb = fig.querySelector(".fig-toolbar"); let btn = tb ? tb.querySelector(".play") : null;
+  if (btn) { const nb = btn.cloneNode(true); btn.replaceWith(nb); btn = nb; } else if (tb) { btn = document.createElement("button"); btn.className = "play"; tb.prepend(btn); }
   const icon = () => { if (btn) { btn.innerHTML = playing ? PAUSE : PLAY; btn.setAttribute("aria-label", playing ? "Pause" : "Play"); } };
   const run = () => { if (timer || !seen || busy || !playing) return; const start = performance.now() - t0; last = -1e9; timer = d3.timer(() => { const e = performance.now() - start; t0 = e; if (e - last < every) return; last = e; tick(e); }); };
   const halt = () => { if (timer) timer.stop(); timer = null; };
-  const engage = () => { busy = true; halt(); clearTimeout(wake); wake = setTimeout(() => { busy = false; run(); }, 2000); };
+  const engage = () => { busy = true; halt(); clearTimeout(wake); wake = setTimeout(() => { busy = false; if (playing) run(); }, 2000); };
   const stop = () => { if (!btn) return engage(); playing = false; icon(); halt(); };
-  if (btn) btn.addEventListener("click", () => { playing = !playing; icon(); busy = false; playing ? run() : halt(); });
+  if (btn) btn.addEventListener("click", () => { playing = !playing; if (playing && onPlay) onPlay(); icon(); busy = false; clearTimeout(wake); playing ? run() : halt(); });
   fig.addEventListener("pointermove", ev => { if (px !== null && Math.hypot(ev.clientX - px, ev.clientY - py) > 2) engage(); px = ev.clientX; py = ev.clientY; }, { passive: true });
   fig.addEventListener("pointerleave", () => { px = py = null; });
   ["pointerdown", "touchstart", "keydown"].forEach(ev => fig.addEventListener(ev, e => { if (btn && e.target.closest && e.target.closest(".play") === btn) return; stop(); }, { passive: true }));
@@ -1483,8 +1484,8 @@ function loops() {
   idleLoop("#f5-wrap", e => { if (!F5.vcol || !F5.cw) return; const j = Math.floor(e / 260) % F5.mon.length; F5.vcol.attr("x", j * F5.cw).attr("opacity", 0.8); }, 260);
   stepper("#f7-wrap", 3200, k => { if (!F7.update) return; F7.when = F7.when === "now" ? "y2024" : "now"; d3.selectAll("#f7-t button").classed("on", d => d[0] === F7.when); F7.update(true); });
   stepper("#f4-wrap", 3200, k => { if (F4.rowG) F4.move(k % 2 ? 1e25 : 1e26, true); });
-  idleLoop("#f1-wrap", e => { if (!F1.timer && F1.svg && !F1.hov) F1.set(pingpong(e / 330 + F1.mon.length - 1, F1.mon.length - 1)); }, 90);
-  idleLoop("#sat-wrap", e => { if (SAT.setFrac && !SAT.timer && !SAT.touched) SAT.setFrac(0.5 - 0.38 * Math.cos(e / 1913 + Math.PI / 2)); });
+  idleLoop("#f1-wrap", e => { if (!F1.timer && F1.svg && !F1.hov) F1.set(pingpong(e / 330 + F1.mon.length - 1, F1.mon.length - 1)); }, 90, () => F1.stop());
+  idleLoop("#sat-wrap", e => { if (SAT.setFrac && !SAT.timer && !SAT.touched) SAT.setFrac(0.5 - 0.38 * Math.cos(e / 1913 + Math.PI / 2)); }, 30, () => { SAT.stop(); SAT.touched = false; });
 }
 
 /* ---------------- reading mode: the full explorable article, or the figures with their captions ---------------- */
@@ -1506,24 +1507,6 @@ function viewToggle() {
   apply(mode, false);
 }
 
-/* ---------------- Figure 7: one H100, and how many it takes at each scale in the article, on a log scale ---------------- */
-function unitLadder(W) {
-  const col = D.facilities.find(f => f.name === "Colossus 2"), big = col ? capAt(col, NOW)[0] : 1.48e6;
-  const steps = [[1, "One H100", "989 trillion 16-bit operations a second", ""], [8, "One server", "a DGX H100: eight accelerators joined by NVSwitch", "×8"], [32, "One rack", "four servers, about 41 kW", "×4"], [1920, "One hall", "sixty racks, as in Figure 4", "×60"], [THRESH_H, "The former US threshold", "10²⁰ operations a second, as in Figure 5", "×26"], [big, "Colossus 2", "the largest site Epoch tracks", `×${Math.round(big / THRESH_H)}`]];
-  const narrow = W < 420, rh = narrow ? 50 : 52, nw = narrow ? 88 : 96, H = steps.length * rh + 50, svg = sized("unit", W, H), bx = nw + 14, bw = W - bx - 4;
-  const x = d3.scaleLog().domain([1, 2e6]).range([0, bw]);
-  const g = svg.append("g").attr("transform", "translate(0,4)");
-  [1, 10, 100, 1e3, 1e4, 1e5, 1e6].forEach(v => { g.append("line").attr("class", "grid").attr("x1", bx + x(v)).attr("x2", bx + x(v)).attr("y1", 0).attr("y2", steps.length * rh); g.append("text").attr("class", "ax").attr("x", bx + x(v)).attr("y", steps.length * rh + 16).attr("text-anchor", "middle").text(v >= 1e3 ? pow10(Math.round(Math.log10(v))) : v); });
-  axTitles(g, { x: "H100s, log scale", xAt: [bx + bw / 2, steps.length * rh + 38] });
-  steps.forEach(([n, head, sub, mult], i) => {
-    const y = i * rh, q = g.append("g").attr("transform", `translate(0,${y})`);
-    q.append("text").attr("class", "unit-n").attr("x", nw).attr("y", 33).attr("text-anchor", "end").text(n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? d3.format(",")(Math.round(n / 100) * 100) : d3.format(",")(Math.round(n)));
-    if (mult) q.append("text").attr("class", "unit-x").attr("x", 0).attr("y", 33).text(mult);
-    q.append("rect").attr("x", bx).attr("y", 22).attr("height", 12).attr("rx", 2).attr("width", Math.max(3, x(n))).attr("fill", i === steps.length - 1 ? R(0.55) : INK);
-    q.append("text").attr("class", "lab-xs").attr("x", bx).attr("y", 12).attr("dy", "0.32em").html(narrow ? `<tspan class="b">${head}</tspan>` : `<tspan class="b">${head}</tspan><tspan fill="#8a8279"> ${sub}</tspan>`);
-  });
-}
-
 /* ---------------- appendix table, contents, share, init ---------------- */
 function lawTable() { d3.select("#law-table tbody").selectAll("tr").data(D.laws).join("tr").html(l => `<td>${l.name}</td><td>${l.start}${l.end ? " to " + l.end : " onwards"}${l.id === "usvol" ? " (voluntary)" : ""}</td><td>${l.rule}. <a href="${l.src}">Source</a></td>`); }
 function toc() {
@@ -1534,5 +1517,5 @@ function toc() {
 }
 Promise.all([d3.json("data/oversight.json"), d3.json("vendor/countries-50m.json"), d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").catch(() => null)]).then(([data, w50, states]) => {
   Object.assign(D, data); D.w50 = w50; D.states = states; derive();
-  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), () => responsive("#unit-wrap", unitLadder), lawTable, toc, loops, viewToggle].forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), lawTable, toc, loops, viewToggle].forEach(f => { try { f(); } catch (e) { console.error(e); } });
 });
