@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap">
 <link rel="stylesheet" href="css/p3.css?v=16">
-<link rel="stylesheet" href="css/oversight.css?v=193">
+<link rel="stylesheet" href="css/oversight.css?v=232">
 </head>
 <body>
 <div class="topbar"><span class="brand"><b>DSC 106</b> Final Project</span><div class="seg view-seg" id="view-toggle" role="group" aria-label="Reading mode"></div></div>
@@ -44,20 +44,13 @@
     </div>
     <figcaption><b>Figure 1.</b> Six of the largest frontier AI sites: the ground in 2021 (left of the line) and the latest image (right). Drag the line, or pick a site from the previews beneath; the line sweeps across to reveal what was built. Press play to tour all six. Imagery: Esri World Imagery Wayback; sources Maxar, Earthstar Geographics.</figcaption>
   </figure>
-  <p>Abilene is one of many. The world held about 1.2 million H100-equivalents of AI computing power at the end of 2023 and 27.4 million by mid-2026, 72% of it in the United States. Epoch's satellite survey places 44% of that total in 99 facilities. The distribution is steep. Fourteen sites, twelve in the United States and two in Malaysia, could each train a model the size of GPT-6 Astra, the largest published run at 9.4&times;10<sup>26</sup> operations, within 100 days. Epoch's analysis of AI supercomputers finds the same pattern from a different source: the performance of the leading systems has grown about 2.5 times a year, and private companies now own about 80% of the total<a class="cite" href="#r16">16</a>. In the map below, shading shows where computing power concentrates and each circle is one data centre, sized by its computing power. Press play to watch the build-out from January 2023, or drag across the bars beneath the map, which show the capacity added each month. Hover a site, or a company in the share bar beneath the map, to pick out that company's sites.</p>
+  <p>Abilene is one of many. The world held about 1.2 million H100-equivalents of AI computing power at the end of 2023 and 27.4 million by mid-2026, 72% of it in the United States. Epoch's satellite survey places 44% of that total in 99 facilities. The distribution is steep. Fourteen sites, twelve in the United States and two in Malaysia, could each train a model the size of GPT-6 Astra, the largest published run at 9.4&times;10<sup>26</sup> operations, within 100 days. Epoch's analysis of AI supercomputers finds the same pattern from a different source: the performance of the leading systems has grown about 2.5 times a year, and private companies now own about 80% of the total<a class="cite" href="#r16">16</a>. The figure below follows every tracked US site from January 2024; press play or drag the timeline.</p>
   <figure class="fig fig-full">
     <p class="fig-k">Figure 2</p>
-    <div class="fig-toolbar"><span class="rp-date" id="f1-date"></span><span class="rp-share" id="f1-share"></span></div>
-    <div class="ex-controls">
-      <div class="ex-ctl"><span class="ctl-lab">Date</span><div class="seg" id="f1-when" role="group" aria-label="Date"></div></div>
-      <div class="ex-ctl"><span class="ctl-lab">Counting</span><div class="crit-row" id="f1-crit" role="group" aria-label="Which data centres count"></div></div>
-      <div class="ex-ctl"><span class="ctl-lab">County</span><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><input id="f1-search" type="search" placeholder="Find a county" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="f1-sugg"><ul class="srch-list" id="f1-sugg" role="listbox"></ul></div></div>
-    </div>
-    <div class="ex-zoombar" id="f1-zoombar"><button id="f1-back" class="ex-back">← Whole country</button><span id="f1-state"></span></div>
-    <div class="fig-stage" id="f1-wrap"><svg id="f1" role="img" aria-label="US counties shaded by the frontier AI computing power within 300 km, with each data centre as a square and the ten largest numbered"></svg></div>
+    <div class="fig-toolbar rp-bar"><button class="play" id="f1-play" aria-label="Play"></button><span class="rp-date" id="f1-date">Where US frontier compute sits, and who holds it</span></div>
+    <div class="chart fig-stage" id="f1-wrap"><svg id="f1-svg" role="img" aria-label="Map of every tracked US frontier AI data centre, the growth of their computing power since January 2024, and the share held by each state, grid region, operator, AI lab and chip designer"></svg></div>
     <div class="legend" id="f1-legend"></div>
-    <ol class="parts" id="f1-key"></ol>
-    <figcaption><b>Figure 2.</b> Every county in the lower 48, shaded by the computing power of the frontier data centres in Epoch's Frontier Data Centers hub near it, each data centre weighted down with distance so that its weight halves about every 240 km (pale: least; dark: most). The steps are fixed at November 2026, so earlier dates read paler. Squares mark the data centres, filled black while reporting to a government; numbers mark the ten largest, named beneath. Choose a date, or switch off a group of data centres to see what is left: turning off those above the former US threshold that do not report shows how much a government can still see. Click a state to zoom in; search for any county.</figcaption>
+    <figcaption><b>Figure 2.</b> Tracked US frontier AI data centres, January 2024 to November 2026 (Epoch AI). Counties are shaded by the computing power within about 120 km; each square is a site, black while it reported to the federal government. Circles: the three states with the most computing power that month. Labs share a site evenly when it has several.</figcaption>
   </figure>
 </section>
 
@@ -82,7 +75,7 @@
     <div class="fig-toolbar"><span class="rp-date" id="cluster-name"></span><div class="seg" id="cluster-view" role="group" aria-label="Scale"></div></div>
     <div class="fig-stage chart" id="cluster-wrap"><svg id="cluster" role="img" aria-label="Cutaway illustration of a data hall: rows of accelerator racks, an overhead network fabric, liquid cooling loops, chillers and a substation, with a detail view of one server"></svg></div>
     <ol class="parts" id="cluster-parts"></ol>
-    <figcaption><b>Figure 4.</b> What a cluster above the former threshold contains. The threshold of 10<sup>20</sup> operations per second corresponds to about 50,000 H100s working as one machine, joined by a network fast enough to train a single model. Switch to the threshold to see the 25 halls a cluster of that size needs. Hover a numbered part, or its entry in the list, to isolate it.</figcaption>
+    <figcaption><b>Figure 4.</b> What a cluster above the former threshold contains. The threshold of 10<sup>20</sup> operations per second corresponds to about 50,000 H100s working as one machine, joined by a network fast enough to train a single model. Switch to the threshold to see the 25 halls a cluster of that size needs.</figcaption>
   </figure>
   <p>For its first five months the duty reached no facility at all: none in Epoch's records exceeded the cluster threshold until June 2024, when one at QTS's campus in Richmond, Virginia, crossed it. By the end of the year nine facilities had, eight of them in the United States, holding 13% of the world's AI compute. That was the high point. Over the next eighteen months the share of world compute in facilities above the same threshold tripled, to 43%, while the share reporting to any government fell to zero.</p>
   <p>Behind the share is a short list of buildings and companies. In November 2026 the 65 facilities above the threshold held 15.7 million H100-equivalents, twenty times the total at revocation, operated by at least twelve named companies. A single site, xAI's Colossus 2 in Memphis, holds nearly twice the computing power of all nine facilities that were reportable at the end of 2024. The figure below places each of those 65 facilities on the day it crossed the threshold, sized by its computing power today. The nine black circles crossed while the duty applied. Beneath them, on the same time axis, is the computing power those facilities held: the black band is the part that reported, the crimson wash the part that did not. Drag the slider to count the facilities at any date, hover a circle for its details, or size the circles by their power on the day they crossed.</p>
@@ -125,7 +118,7 @@
     <div class="fig-toolbar"><span class="rp-date" id="chip-name"></span><div class="seg" id="chip-view" role="group" aria-label="View"></div></div>
     <div class="fig-stage chart" id="chip-wrap"><svg id="chip" role="img" aria-label="Exploded illustration of an Nvidia H100 package: module board, substrate, interposer, processor and memory, and cold plate"></svg></div>
     <ol class="parts" id="chip-parts"></ol>
-    <figcaption><b>Figure 8.</b> Inside one H100, which performs 989 trillion 16-bit operations per second. Drag the drawing up or down, or use the buttons, to pull the layers apart or press them together; the circle shows the compute units inside the die. Hover a numbered layer, or its entry in the list, to isolate it. Specifications from Nvidia's H100 data sheet and architecture paper; drawing not to scale.</figcaption>
+    <figcaption><b>Figure 8.</b> Inside one H100, which performs 989 trillion 16-bit operations per second. Drag the drawing up or down, or use the buttons, to pull the layers apart or press them together; the circle shows the compute units inside the die. Specifications from Nvidia's H100 data sheet and architecture paper; drawing not to scale.</figcaption>
   </figure>
   <p>The ladder below applies that arithmetic to every tracked facility at five moments. Each dot is a facility, placed at the largest run it could perform in 100 days; the dotted lines are the legal thresholds, which the buttons above the chart jump to, and the black diamond is the largest model actually released by then. Over three years the dots move right past both lines. The black line is a threshold you can drag left or right; each row counts the facilities beyond it. Set at 10<sup>26</sup>, the count rises from none in January 2023 to seventy-five in November 2026. Hover a dot to follow one facility down the rows.</p>
   <figure class="fig fig-full">
@@ -281,6 +274,6 @@
 <div id="tip" class="tip" role="tooltip"></div>
 <script src="vendor/d3.v7.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/oversight.js?v=193"></script>
+<script src="js/oversight.js?v=232"></script>
 </body>
 </html>
