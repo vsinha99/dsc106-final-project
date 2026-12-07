@@ -609,8 +609,7 @@ figure:has(#f1) .srch { width: 240px; }
 .tip .tt-gov { border-top-color: #3c3a37 !important; color: #a39a8f !important; }
 
 
-/* v97: logos in the site previews */
-.sat-pv-n { display: inline-flex !important; align-items: center; gap: 4px; }
-.sat-pv-n img.sat-logo { width: 13px; height: 13px; border-radius: 3px; flex: none; }
-.sat-pv-n img.sat-logo + span { margin-left: 2px; }
-.sat-pv-n span { overflow: hidden; text-overflow: ellipsis; }
+
+/* v98: the companies behind the previewed site, as logos after its name in the title */
+.t-logos { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: -2px; }
+.t-logos img { width: 18px; height: 18px; border-radius: 4px; }

@@ -502,7 +502,7 @@ const SAT = {
     const foot = d3.select("#sat-foot").html(""), fs = foot.append("svg").attr("width", W).attr("height", 24).attr("viewBox", `0 0 ${W} 24`);
     fs.append("text").attr("class", "ax").attr("x", 0).attr("y", 16).text(`← ${d3.timeFormat("%B %Y")(satDate(F[0][1]))}`);
     fs.append("text").attr("class", "ax").attr("x", W).attr("y", 16).attr("text-anchor", "end").text(`${d3.timeFormat("%B %Y")(satDate(F[F.length - 1][1]))} →`);
-    liveTitle("#sat-date", "Previewing site", s.name);
+    liveTitle("#sat-date", "Previewing site", s.name + `<span class="t-logos">${(SAT_LOGOS[s.key] || []).map(dm => `<img src="https://www.google.com/s2/favicons?domain=${dm}&sz=64" alt="">`).join("")}</span>`);
   },
   // the six sites as previews: the latest image of each, in a column beside the main image (a row beneath it on phones)
   side() {
@@ -513,7 +513,7 @@ const SAT = {
     b.each(function (d) { const q = d3.select(this), im = q.append("div").attr("class", "sat-mini").style("width", tw + "px").style("height", th + "px"), F = SAT_FRAMES[d.key];
       satLayer(im, d, tw, th, d.z - 1, F[0][0], "before"); satLayer(im, d, tw, th, d.z - 1, F[F.length - 1][0], "after").style("clip-path", `inset(0 0 0 ${tw / 2}px)`);
       im.append("i").attr("class", "sat-mini-div");
-      const nm = q.append("span").attr("class", "sat-pv-n"); (SAT_LOGOS[d.key] || []).forEach(dm => nm.append("img").attr("class", "sat-logo").attr("alt", "").attr("src", `https://www.google.com/s2/favicons?domain=${dm}&sz=64`)); nm.append("span").text(d.short); });
+      q.append("span").attr("class", "sat-pv-n").text(d.short); });
   },
   // open a site: draw it with the line at the right edge (all 2021), then sweep the line to f1, revealing the build-out
   open(d, f1, then) {
