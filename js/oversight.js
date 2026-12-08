@@ -1507,6 +1507,18 @@ function viewToggle() {
   apply(mode, false);
 }
 
+/* ---------------- a QR code in the header that opens this page on a phone ---------------- */
+function qrCode() {
+  const btn = document.getElementById("qr-btn"), pop = document.getElementById("qr-pop"), el = document.getElementById("qr-code");
+  if (!btn || !pop || !el || typeof qrcode === "undefined") { if (btn) btn.style.display = "none"; return; }
+  const q = qrcode(0, "M"); q.addData("https://vsinha99.github.io/dsc106-final-project/"); q.make();
+  el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  const open = on => { pop.hidden = !on; document.body.classList.toggle("qr-open", on); if (on) pop.querySelector(".qr-x").focus(); else btn.focus(); };
+  btn.addEventListener("click", () => open(true));
+  pop.addEventListener("click", e => { if (e.target === pop || e.target.closest(".qr-x")) open(false); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) open(false); });
+}
+
 /* ---------------- appendix table, contents, share, init ---------------- */
 function lawTable() { d3.select("#law-table tbody").selectAll("tr").data(D.laws).join("tr").html(l => `<td>${l.name}</td><td>${l.start}${l.end ? " to " + l.end : " onwards"}${l.id === "usvol" ? " (voluntary)" : ""}</td><td>${l.rule}. <a href="${l.src}">Source</a></td>`); }
 function toc() {
@@ -1517,5 +1529,5 @@ function toc() {
 }
 Promise.all([d3.json("data/oversight.json"), d3.json("vendor/countries-50m.json"), d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").catch(() => null)]).then(([data, w50, states]) => {
   Object.assign(D, data); D.w50 = w50; D.states = states; derive();
-  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), lawTable, toc, loops, viewToggle].forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), lawTable, toc, loops, viewToggle, qrCode].forEach(f => { try { f(); } catch (e) { console.error(e); } });
 });
