@@ -236,6 +236,7 @@ body.vis-only main > .lede,
 body.vis-only main section > :not(h2:first-child):not(figure),
 body.vis-only main section:not(:has(figure)),
 body.vis-only .toc-inline { display: none !important; }
+body.vis-only main > section:first-of-type { margin-top: 0 !important; }
 body.vis-only main section > h2:first-child + figure { margin-top: 20px !important; }
 @media (max-width: 700px) { .brand { font-size: 15px; } .view-seg button { font-size: 12px; padding: 6px 10px; } }
 body.vis-only .toc li:has(a[href="#recs"]), body.vis-only .toc li:has(a[href="#appendix"]), body.vis-only .toc li:has(a[href="#method"]) { display: none; }
