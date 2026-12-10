@@ -1496,15 +1496,12 @@ function viewToggle() {
   let mode = "article";
   try { const q = new URLSearchParams(location.search).get("view"); mode = q === "figures" || q === "visuals" ? "figures" : localStorage.getItem("oversight-view2") || "article"; } catch (e) {}
   if (!MODES.some(m => m[0] === mode)) mode = "article";
-  const apply = (m, keep) => {
-    // keep the figure the reader is looking at in the same place on screen
-    const anchor = keep ? [...document.querySelectorAll("main figure")].find(f => f.getBoundingClientRect().bottom > 80) : null, top = anchor ? anchor.getBoundingClientRect().top : 0;
+  const apply = m => {
     document.body.classList.toggle("vis-only", m === "figures"); mode = m;
     try { localStorage.setItem("oversight-view2", m); } catch (e) {}
-    if (anchor && anchor.offsetParent) window.scrollBy(0, anchor.getBoundingClientRect().top - top);
   };
-  seg("view-toggle", MODES, mode, m => apply(m, true));
-  apply(mode, false);
+  seg("view-toggle", MODES, mode, apply);
+  apply(mode);
 }
 
 /* ---------------- a QR code in the header that opens this page on a phone ---------------- */
