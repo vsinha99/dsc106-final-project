@@ -1,4 +1,4 @@
-# Frontier AI compute is outgrowing government oversight
+![Frontier AI compute is outgrowing government oversight](img/hero_title.png)
 
 [![Interactive article](https://img.shields.io/badge/Interactive-article-2E6B4F.svg)](https://vsinha99.github.io/dsc106-final-project/) [![Demo video](https://img.shields.io/badge/Demo-video-b31b1b.svg)](https://www.youtube.com/watch?v=W1NAzpRBFnE) [![Data: Epoch AI](https://img.shields.io/badge/Data-Epoch%20AI%20CC%20BY%204.0-555555.svg)](https://epoch.ai/data/ai-chip-imports)
 
