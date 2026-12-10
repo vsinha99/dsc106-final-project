@@ -1525,21 +1525,6 @@ function toc() {
   document.querySelectorAll("main section[id]").forEach(s => io.observe(s));
   d3.select("#share-link").on("click", ev => { ev.preventDefault(); navigator.clipboard && navigator.clipboard.writeText(location.href.split("#")[0]); d3.select("#share-link span").text("Link copied"); });
 }
-(function initHeroVideo() {
-  const btn = document.getElementById("hero-video-btn");
-  const wrap = document.getElementById("hero-video");
-  if (!btn || !wrap) return;
-  btn.addEventListener("click", () => {
-    const f = document.createElement("iframe");
-    f.src = "https://www.youtube.com/embed/W1NAzpRBFnE?autoplay=1&rel=0&modestbranding=1";
-    f.title = "Frontier AI compute is outgrowing government oversight — 2-minute demo video";
-    f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-    f.referrerPolicy = "strict-origin-when-cross-origin";
-    f.allowFullscreen = true;
-    wrap.replaceChildren(f);
-  });
-})();
-
 Promise.all([d3.json("data/oversight.json"), d3.json("vendor/countries-50m.json"), d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").catch(() => null)]).then(([data, w50, states]) => {
   Object.assign(D, data); D.w50 = w50; D.states = states; derive();
   [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), lawTable, toc, loops, viewToggle, qrCode].forEach(f => { try { f(); } catch (e) { console.error(e); } });
