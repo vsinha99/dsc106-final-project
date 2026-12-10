@@ -230,7 +230,8 @@ svg tspan.pk-cap { font-size: 12.5px; fill: #5f6368; }
 
 /* v13: reading-mode toggle in a sticky top bar; "Visuals only" keeps the headline findings and the figures */
 .topbar { position: sticky; top: 0; z-index: 60; background: rgba(255,255,255,.96); backdrop-filter: blur(6px); justify-content: space-between; gap: 12px; }
-.view-seg button { font-size: 13px; padding: 6px 14px; }
+.view-seg { border-color: #d6d1ca; }
+.view-seg button { font-size: 15px; font-weight: 450; line-height: 1; height: 36px; padding: 0 16px; }
 .rail-in { top: 84px !important; }
 body.vis-only main > .lede,
 body.vis-only main section > :not(h2:first-child):not(figure),
@@ -258,9 +259,9 @@ main figure figcaption sup { top: -.45em; } main figure figcaption sub { top: .2
 @media (max-width: 700px) { .hero .who { gap: 12px; } .hero .who .faces img { width: 36px; height: 36px; margin-left: -11px; } .hero .who span { font-size: 15px; line-height: 22px; } }
 
 /* v16: uniform action pills under the authors */
-.hero .hero-actions { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.hero .demo-link { margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; box-sizing: border-box; font: inherit; font-size: 13.5px; font-weight: 450; line-height: 1; color: #121317; text-decoration: none; border: 1px solid #d6d1ca; border-radius: 18px; padding: 0 14px 0 12px; background: #fff; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
-.hero .demo-link svg { width: 14px; height: 14px; color: #ad1759; flex: none; }
+.hero .hero-actions { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.hero .demo-link { margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; box-sizing: border-box; font: inherit; font-size: 15px; font-weight: 450; line-height: 1; color: #121317; text-decoration: none; border: 1px solid #d6d1ca; border-radius: 20px; padding: 0 16px 0 14px; background: #fff; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.hero .demo-link svg { width: 15px; height: 15px; color: #ad1759; flex: none; }
 .hero .demo-link.demo-link-subtle svg { color: #3c4043; }
 .hero .demo-link:hover { background: #f8f6f3; border-color: #c5beb5; }
 
@@ -269,8 +270,8 @@ main figure figcaption sup { top: -.45em; } main figure figcaption sub { top: .2
   .topbar { height: 56px; gap: 10px; }
   .topbar .brand { font-size: 14px; white-space: nowrap; }
   .topbar .seg { flex-wrap: nowrap; border-radius: 16px; }
-  .topbar .seg button { flex: none; font-size: 12px; padding: 6px 10px; white-space: nowrap; }
-  .hero .demo-link { font-size: 13px; height: 32px; padding: 0 12px 0 10px; }
+  .topbar .seg button { flex: none; font-size: 13px; padding: 7px 11px; white-space: nowrap; }
+  .hero .demo-link { font-size: 14px; height: 34px; padding: 0 13px 0 11px; }
 }
 
 /* v18: no focus box around a chart after clicking or dragging in it; keyboard users still get one */
@@ -699,10 +700,10 @@ svg text.lens-n { font-size: 8px; font-weight: 500; fill: #fff; pointer-events: 
 .qr-x { position: absolute; top: 10px; right: 12px; font: inherit; font-size: 24px; line-height: 1; color: #6b645c; background: none; border: 0; cursor: pointer; padding: 2px 6px; }
 body.qr-open { overflow: hidden; }
 
-/* v115: topbar Walkthrough pill (exact match to view-seg) & warm-editorial floating walkthrough bar */
-.top-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; padding: 6px 14px; color: var(--ink-2); background: #fff; border: 1px solid var(--border); border-radius: 20px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
-.top-pill svg { width: 12px; height: 12px; color: #ad1759; flex: none; }
-.top-pill:hover { background: #f8f6f3; color: #1c1a17; }
+/* v115: topbar Walkthrough pill (exact match to view-seg & hero pills) & warm-editorial floating walkthrough bar */
+.top-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; box-sizing: border-box; font: inherit; font-size: 15px; font-weight: 450; line-height: 1; padding: 0 16px 0 14px; color: #121317; background: #fff; border: 1px solid #d6d1ca; border-radius: 20px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
+.top-pill svg { width: 14px; height: 14px; color: #ad1759; flex: none; }
+.top-pill:hover { background: #f8f6f3; color: #1c1a17; border-color: #c5beb5; }
 .top-pill .ic-pause { display: none; }
 .top-pill.on { background: #1c1a17; border-color: #1c1a17; color: #fff; }
 .top-pill.on svg { color: #fff; }
@@ -710,10 +711,10 @@ body.qr-open { overflow: hidden; }
 .top-pill.on .ic-pause { display: block; }
 @media (max-width: 700px) {
   .topbar-r { gap: 6px; }
-  .top-pill { font-size: 12px; padding: 6px 10px; border-radius: 16px; }
+  .top-pill { height: 30px; font-size: 13px; padding: 0 11px; border-radius: 16px; }
 }
 @media (max-width: 520px) {
-  .top-pill { padding: 6px 9px; }
+  .top-pill { padding: 0 9px; }
   .top-pill span { display: none; }
 }
 
