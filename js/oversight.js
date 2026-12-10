@@ -1526,6 +1526,60 @@ function toc() {
   document.querySelectorAll("main section[id]").forEach(s => io.observe(s));
   d3.select("#share-link").on("click", ev => { ev.preventDefault(); navigator.clipboard && navigator.clipboard.writeText(location.href.split("#")[0]); d3.select("#share-link span").text("Link copied"); });
 }
+/* ---------------- YouTube-style HTML5 overview video player ---------------- */
+function overviewVideo() {
+  const box = document.getElementById("overview-box");
+  const v = document.getElementById("overview-video");
+  if (!box || !v) return;
+  const big = box.querySelector(".ov-big"), toggle = box.querySelector(".ov-toggle"), fs = box.querySelector(".ov-fs");
+  const time = box.querySelector(".ov-time"), track = box.querySelector(".ov-track");
+  const fill = box.querySelector(".ov-fill"), knob = box.querySelector(".ov-knob");
+  let dragging = false, timer = null;
+  v.muted = false;
+  const fmt = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ":" + ("0" + (x % 60)).slice(-2); };
+  const play = () => { v.muted = false; const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+  const flip = () => { if (v.paused || v.ended) play(); else v.pause(); };
+  const draw = () => {
+    const d = v.duration || 120, k = Math.min(1, (v.currentTime || 0) / d);
+    fill.style.width = k * 100 + "%"; knob.style.left = k * 100 + "%";
+    time.textContent = fmt(v.currentTime) + " / " + fmt(d);
+  };
+  const state = () => box.classList.toggle("is-playing", !v.paused && !v.ended);
+  const hide = () => { if (!dragging && !v.paused) { box.classList.remove("show-ui"); box.classList.add("idle"); } };
+  const wake = () => { box.classList.add("show-ui"); box.classList.remove("idle"); clearTimeout(timer); timer = setTimeout(hide, 2500); };
+  big.addEventListener("click", play);
+  toggle.addEventListener("click", flip);
+  v.addEventListener("click", flip);
+  v.addEventListener("play", () => { box.classList.add("started"); state(); wake(); });
+  v.addEventListener("pause", () => { clearTimeout(timer); box.classList.remove("idle"); state(); });
+  v.addEventListener("ended", state);
+  ["timeupdate", "loadedmetadata", "seeked"].forEach(e => v.addEventListener(e, draw));
+  const seekTo = ev => {
+    const r = track.getBoundingClientRect();
+    const k = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+    if (v.duration) { v.currentTime = k * v.duration; draw(); }
+  };
+  track.addEventListener("pointerdown", ev => { dragging = true; track.classList.add("dragging"); track.setPointerCapture(ev.pointerId); seekTo(ev); });
+  track.addEventListener("pointermove", ev => { if (dragging) seekTo(ev); });
+  const stop = () => { dragging = false; track.classList.remove("dragging"); wake(); };
+  track.addEventListener("pointerup", stop);
+  track.addEventListener("pointercancel", stop);
+  track.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowRight") v.currentTime = Math.min(v.duration || 120, v.currentTime + 5);
+    if (ev.key === "ArrowLeft") v.currentTime = Math.max(0, v.currentTime - 5);
+  });
+  fs.addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (box.requestFullscreen) box.requestFullscreen();
+    else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  });
+  box.addEventListener("mousemove", wake);
+  box.addEventListener("touchstart", wake, { passive: true });
+  box.addEventListener("mouseleave", () => { if (!dragging && !v.paused) { clearTimeout(timer); box.classList.remove("show-ui"); } });
+  draw();
+}
+overviewVideo();
+
 function topShare() {
   const btn = document.getElementById("top-share");
   if (!btn) return;
