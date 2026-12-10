@@ -15,7 +15,7 @@ Most proposals for governing frontier AI assume that a government can identify w
 
 ## Figures
 
-The article is built in D3.js with an animated isometric hero campus, an **Explorable article / Figures with captions** reading-mode toggle (`?view=figures`), a mobile QR code dialog, scroll-spy navigation, and auto-tours that pause on user interaction.
+The article is built in D3.js with an embedded two-minute overview video in the hero, an **Explorable article / Figures with captions** reading-mode toggle (`?view=figures`), a top-bar QR code dialog, scroll-spy navigation, and auto-tours that pause on user interaction.
 
 | # | Figure | Contents |
 | :-: | :--- | :--- |
@@ -64,4 +64,5 @@ Then open <http://127.0.0.1:8790/>. GitHub Pages deploys statically from `main` 
 - `css/oversight.css`, `css/p3.css`: typography, layout, responsive styling, and figures-only mode
 - `data/oversight.json`: compiled datasets for all 14 figures and the appendix table
 - `img/team/`: author portraits
+- `video/`: embedded two-minute overview video and poster frame
 - `vendor/`: vendored D3 v7, `topojson-client`, and Natural Earth outlines

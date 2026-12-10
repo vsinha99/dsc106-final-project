@@ -685,9 +685,18 @@ svg text.lens-n { font-size: 8px; font-weight: 500; fill: #fff; pointer-events: 
 
 /* v114: a QR code button in the top bar; it opens the code large in the middle of the screen, for an audience to scan */
 .topbar-r { display: flex; align-items: center; gap: 10px; }
-.qr-btn { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 13px; color: #3c4043; background: #fff; border: 1px solid #e0dad3; border-radius: 18px; padding: 6px 13px 6px 11px; cursor: pointer; }
-.qr-btn svg { width: 14px; height: 14px; color: #121317; }
-.qr-btn:hover { background: #f8f6f3; }
+.qr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; box-sizing: border-box; font: inherit; font-size: 15px; font-weight: 450; line-height: 1; color: #3c4043; background: #fff; border: 1px solid #d6d1ca; border-radius: 20px; padding: 0 15px 0 13px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.qr-btn svg { width: 15px; height: 15px; color: #121317; flex: none; }
+.qr-btn:hover { background: #f8f6f3; border-color: #c5beb5; }
+@media (max-width: 700px) {
+  .topbar-r { gap: 6px; }
+  .qr-btn { height: 30px; font-size: 13px; padding: 0 11px 0 9px; gap: 5px; border-radius: 16px; }
+  .qr-btn svg { width: 13px; height: 13px; }
+}
+@media (max-width: 520px) {
+  .qr-btn { padding: 0 9px; }
+  .qr-btn span { display: none; }
+}
 .qr-pop { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .86); backdrop-filter: blur(3px); }
 .qr-pop[hidden] { display: none; }
 .qr-panel { position: relative; display: flex; flex-direction: column; align-items: center; padding: 30px 34px 24px; background: #fff; border: 1px solid #e0dad3; border-radius: 18px; box-shadow: 0 24px 60px rgba(18, 19, 23, .12); }
@@ -699,42 +708,3 @@ svg text.lens-n { font-size: 8px; font-weight: 500; fill: #fff; pointer-events: 
 .qr-s { margin: 0 !important; font-size: 13.5px; color: #6b645c; }
 .qr-x { position: absolute; top: 10px; right: 12px; font: inherit; font-size: 24px; line-height: 1; color: #6b645c; background: none; border: 0; cursor: pointer; padding: 2px 6px; }
 body.qr-open { overflow: hidden; }
-
-/* v115: topbar Walkthrough button & bottom bar matching the site's monochrome ink/paper editorial system */
-.top-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; box-sizing: border-box; font: inherit; font-size: 15px; font-weight: 450; line-height: 1; padding: 0 16px 0 7px; color: var(--ink-2); background: #fff; border: 1px solid #d6d1ca; border-radius: 20px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
-.top-pill .tp-dot { width: 24px; height: 24px; border-radius: 50%; background: #1c1a17; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; transition: background .15s, color .15s; }
-.top-pill svg { width: 12px; height: 12px; color: currentColor; flex: none; }
-.top-pill:hover { background: #f8f6f3; color: var(--ink); border-color: #c9c2ba; }
-.top-pill .ic-pause { display: none; }
-.top-pill.on { background: #1c1a17; border-color: #1c1a17; color: #fff; }
-.top-pill.on .tp-dot { background: rgba(255,255,255,.16); color: #fff; }
-.top-pill.on .ic-play { display: none; }
-.top-pill.on .ic-pause { display: block; }
-@media (max-width: 700px) {
-  .topbar-r { gap: 6px; }
-  .top-pill { height: 30px; font-size: 13px; padding: 0 11px 0 5px; gap: 6px; border-radius: 16px; }
-  .top-pill .tp-dot { width: 20px; height: 20px; }
-  .top-pill svg { width: 10px; height: 10px; }
-}
-@media (max-width: 520px) {
-  .top-pill { padding: 0 5px; }
-  .top-pill .tp-txt { display: none; }
-}
-
-.walk-bar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 140; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 6px 0 8px; background: rgba(255, 255, 255, .97); backdrop-filter: blur(8px); color: var(--ink); border: 1px solid #d6d1ca; border-radius: 24px; box-shadow: 0 2px 6px rgba(18, 19, 23, .06), 0 12px 30px rgba(18, 19, 23, .10); max-width: calc(100vw - 24px); overflow: hidden; }
-.walk-bar[hidden] { display: none; }
-.walk-bar button.wb-main { width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0; background: #1c1a17; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; transition: opacity .15s; }
-.walk-bar button.wb-main:hover { opacity: .86; }
-.walk-bar button.wb-main svg { width: 13px; height: 13px; }
-.walk-info { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 14px; line-height: 1; }
-.walk-step { color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
-.walk-label { color: var(--ink); font-weight: 450; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
-.wb-grp { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; flex: none; background: #fff; }
-.wb-grp button { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 13.5px; color: var(--ink-2); background: #fff; border: 0; border-right: 1px solid var(--border); height: 30px; min-width: 30px; padding: 0 9px; cursor: pointer; transition: background .12s, color .12s; }
-.wb-grp button:last-child { border-right: 0; }
-.wb-grp button:hover { background: #f8f6f3; color: var(--ink); }
-.wb-grp .wb-prev, .wb-grp .wb-next { font-size: 17px; padding: 0 10px; }
-.wb-grp .wb-close { font-size: 17px; color: var(--ink-3); padding: 0 10px; }
-.walk-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--rule); pointer-events: none; }
-.walk-prog i { display: block; height: 100%; width: 0%; background: #1c1a17; transition: width .12s linear; }
-@media (max-width: 640px) { .walk-bar { bottom: 14px; height: 44px; gap: 8px; padding: 0 6px; } .walk-label { max-width: 120px; font-size: 13px; } .wb-grp button { height: 28px; min-width: 28px; padding: 0 7px; font-size: 12.5px; } }
