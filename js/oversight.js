@@ -54,6 +54,7 @@ function derive() {
 
 /* ---------------- header illustration: an isometric frontier data-centre campus ---------------- */
 function hero() {
+  if (!document.getElementById("hero-map")) return;
   // a frontier AI campus, drawn in the page's illustration style: six data halls (one cut open to its racks), a seventh going up under a crane,
   // cooling towers, a substation fed by transmission lines with power flowing in, generators, offices, parking and trees. Pieces settle in on load.
   const VW = 760, VH = 470, svg = d3.select("#hero-map").attr("viewBox", `0 0 ${VW} ${VH}`).attr("preserveAspectRatio", "xMidYMid meet"), s = 8, ox = 296, oy = 70;
