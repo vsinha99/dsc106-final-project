@@ -259,7 +259,7 @@ main figure figcaption sup { top: -.45em; } main figure figcaption sub { top: .2
 
 /* v16: action links under the authors */
 .hero .hero-actions { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.hero .demo-link { margin-top: 0; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 15px; color: #121317; text-decoration: none; border: 1px solid #d6d1ca; border-radius: 18px; padding: 7px 15px 7px 13px; background: #fff; transition: background .15s, border-color .15s; }
+.hero .demo-link { margin-top: 0; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font: inherit; font-size: 15px; line-height: 1.25; color: #121317; text-decoration: none; border: 1px solid #d6d1ca; border-radius: 18px; padding: 7px 15px 7px 13px; background: #fff; cursor: pointer; transition: background .15s, border-color .15s; }
 .hero .demo-link svg { width: 14px; height: 14px; color: #ad1759; flex: none; }
 .hero .demo-link.demo-link-subtle svg { color: #3c4043; }
 .hero .demo-link:hover { background: #f8f6f3; border-color: #c5beb5; }
@@ -667,4 +667,3 @@ svg text.lens-n { font-size: 8px; font-weight: 500; fill: #fff; pointer-events: 
 .qr-s { margin: 0 !important; font-size: 13.5px; color: #6b645c; }
 .qr-x { position: absolute; top: 10px; right: 12px; font: inherit; font-size: 24px; line-height: 1; color: #6b645c; background: none; border: 0; cursor: pointer; padding: 2px 6px; }
 body.qr-open { overflow: hidden; }
-@media (max-width: 560px) { .qr-btn span { display: none; } .qr-btn { padding: 7px 9px; } }
