@@ -1609,12 +1609,14 @@ function walkthrough() {
   bar.setAttribute("role", "region");
   bar.setAttribute("aria-label", "Guided walkthrough controls");
   bar.innerHTML =
-    '<button type="button" class="wb-prev" aria-label="Previous stop">&#8249;</button>' +
     '<button type="button" class="wb-main" aria-label="Pause walkthrough"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5h2.5v9H4.5zm4.5 0h2.5v9H9z" fill="currentColor"/></svg></button>' +
-    '<button type="button" class="wb-next" aria-label="Next stop">&#8250;</button>' +
     '<div class="walk-info"><span class="walk-step"></span><span class="walk-label"></span></div>' +
-    '<button type="button" class="wb-spd" aria-label="Playback speed">1&times;</button>' +
-    '<button type="button" class="wb-close" aria-label="Close walkthrough">&times;</button>' +
+    '<div class="wb-grp" role="group" aria-label="Walkthrough controls">' +
+      '<button type="button" class="wb-prev" aria-label="Previous stop">&#8249;</button>' +
+      '<button type="button" class="wb-next" aria-label="Next stop">&#8250;</button>' +
+      '<button type="button" class="wb-spd" aria-label="Playback speed">1&times;</button>' +
+      '<button type="button" class="wb-close" aria-label="Close walkthrough">&times;</button>' +
+    '</div>' +
     '<div class="walk-prog"><i></i></div>';
   document.body.appendChild(bar);
 
@@ -1694,7 +1696,7 @@ function walkthrough() {
   }
 
   function renderUI() {
-    const btnSpan = btn.querySelector("span");
+    const btnSpan = btn.querySelector(".tp-txt");
     btn.classList.toggle("on", playing);
     btn.setAttribute("aria-pressed", String(playing));
     if (btnSpan) btnSpan.textContent = playing ? "Pause" : "Walkthrough";

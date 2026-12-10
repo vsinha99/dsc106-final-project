@@ -700,34 +700,41 @@ svg text.lens-n { font-size: 8px; font-weight: 500; fill: #fff; pointer-events: 
 .qr-x { position: absolute; top: 10px; right: 12px; font: inherit; font-size: 24px; line-height: 1; color: #6b645c; background: none; border: 0; cursor: pointer; padding: 2px 6px; }
 body.qr-open { overflow: hidden; }
 
-/* v115: topbar Walkthrough pill (exact match to view-seg & hero pills) & warm-editorial floating walkthrough bar */
-.top-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; box-sizing: border-box; font: inherit; font-size: 15px; font-weight: 450; line-height: 1; padding: 0 16px 0 14px; color: #121317; background: #fff; border: 1px solid #d6d1ca; border-radius: 20px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
-.top-pill svg { width: 14px; height: 14px; color: #ad1759; flex: none; }
-.top-pill:hover { background: #f8f6f3; color: #1c1a17; border-color: #c5beb5; }
+/* v115: topbar Walkthrough button & bottom bar matching the site's monochrome ink/paper editorial system */
+.top-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; box-sizing: border-box; font: inherit; font-size: 15px; font-weight: 450; line-height: 1; padding: 0 16px 0 7px; color: var(--ink-2); background: #fff; border: 1px solid #d6d1ca; border-radius: 20px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
+.top-pill .tp-dot { width: 24px; height: 24px; border-radius: 50%; background: #1c1a17; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; transition: background .15s, color .15s; }
+.top-pill svg { width: 12px; height: 12px; color: currentColor; flex: none; }
+.top-pill:hover { background: #f8f6f3; color: var(--ink); border-color: #c9c2ba; }
 .top-pill .ic-pause { display: none; }
 .top-pill.on { background: #1c1a17; border-color: #1c1a17; color: #fff; }
-.top-pill.on svg { color: #fff; }
+.top-pill.on .tp-dot { background: rgba(255,255,255,.16); color: #fff; }
 .top-pill.on .ic-play { display: none; }
 .top-pill.on .ic-pause { display: block; }
 @media (max-width: 700px) {
   .topbar-r { gap: 6px; }
-  .top-pill { height: 30px; font-size: 13px; padding: 0 11px; border-radius: 16px; }
+  .top-pill { height: 30px; font-size: 13px; padding: 0 11px 0 5px; gap: 6px; border-radius: 16px; }
+  .top-pill .tp-dot { width: 20px; height: 20px; }
+  .top-pill svg { width: 10px; height: 10px; }
 }
 @media (max-width: 520px) {
-  .top-pill { padding: 0 9px; }
-  .top-pill span { display: none; }
+  .top-pill { padding: 0 5px; }
+  .top-pill .tp-txt { display: none; }
 }
 
-.walk-bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 140; display: flex; align-items: center; gap: 6px; padding: 6px 10px 8px; background: rgba(255, 255, 255, .97); backdrop-filter: blur(8px); color: #1c1a17; border: 1px solid var(--border); border-radius: 22px; box-shadow: 0 10px 30px rgba(18, 19, 23, .10), 0 1px 2px rgba(18, 19, 23, .05); max-width: calc(100vw - 24px); overflow: hidden; }
+.walk-bar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 140; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 6px 0 8px; background: rgba(255, 255, 255, .97); backdrop-filter: blur(8px); color: var(--ink); border: 1px solid #d6d1ca; border-radius: 24px; box-shadow: 0 2px 6px rgba(18, 19, 23, .06), 0 12px 30px rgba(18, 19, 23, .10); max-width: calc(100vw - 24px); overflow: hidden; }
 .walk-bar[hidden] { display: none; }
-.walk-bar button { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 13px; color: var(--ink-2); background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 4px 9px; min-width: 28px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; flex: none; }
-.walk-bar button:hover { background: #f8f6f3; color: #1c1a17; }
-.walk-bar button.wb-main { background: #1c1a17; border-color: #1c1a17; color: #fff; padding: 4px 10px; }
-.walk-bar button.wb-main:hover { background: #ad1759; border-color: #ad1759; }
-.walk-bar button svg { width: 12px; height: 12px; }
-.walk-info { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 0 6px; font-size: 13px; line-height: 1.2; }
-.walk-step { color: #6b645c; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
-.walk-label { color: #1c1a17; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
-.walk-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: #f0ebe4; pointer-events: none; }
-.walk-prog i { display: block; height: 100%; width: 0%; background: #ad1759; transition: width .12s linear; }
-@media (max-width: 640px) { .walk-bar { bottom: 14px; padding: 6px 8px 8px; gap: 5px; } .walk-label { max-width: 125px; } }
+.walk-bar button.wb-main { width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0; background: #1c1a17; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; transition: opacity .15s; }
+.walk-bar button.wb-main:hover { opacity: .86; }
+.walk-bar button.wb-main svg { width: 13px; height: 13px; }
+.walk-info { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 14px; line-height: 1; }
+.walk-step { color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+.walk-label { color: var(--ink); font-weight: 450; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
+.wb-grp { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; flex: none; background: #fff; }
+.wb-grp button { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 13.5px; color: var(--ink-2); background: #fff; border: 0; border-right: 1px solid var(--border); height: 30px; min-width: 30px; padding: 0 9px; cursor: pointer; transition: background .12s, color .12s; }
+.wb-grp button:last-child { border-right: 0; }
+.wb-grp button:hover { background: #f8f6f3; color: var(--ink); }
+.wb-grp .wb-prev, .wb-grp .wb-next { font-size: 17px; padding: 0 10px; }
+.wb-grp .wb-close { font-size: 17px; color: var(--ink-3); padding: 0 10px; }
+.walk-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--rule); pointer-events: none; }
+.walk-prog i { display: block; height: 100%; width: 0%; background: #1c1a17; transition: width .12s linear; }
+@media (max-width: 640px) { .walk-bar { bottom: 14px; height: 44px; gap: 8px; padding: 0 6px; } .walk-label { max-width: 120px; font-size: 13px; } .wb-grp button { height: 28px; min-width: 28px; padding: 0 7px; font-size: 12.5px; } }
