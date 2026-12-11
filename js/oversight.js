@@ -1436,13 +1436,13 @@ function linkKey(svgSel, listSel, onFocus = () => {}) {
 /* ---------------- idle loops: a figure animates back and forth while it is on screen and nobody is using it ---------------- */
 function idleLoop(sel, tick, every = 30, onPlay = null) {
   const el = document.querySelector(sel); if (!el) return; const fig = el.closest("figure") || el;
-  let timer = null, seen = false, busy = false, wake = null, t0 = 0, last = -1e9, px = null, py = null, playing = !reduceMotion;
+  let timer = null, busy = false, wake = null, t0 = 0, last = -1e9, px = null, py = null, playing = !reduceMotion;
   // a play button in the figure's toolbar, unless the figure already has its own
   // the figure's play button: its own if it has one (taken over, so one button runs all its motion), otherwise a new one
   const tb = fig.querySelector(".fig-toolbar"); let btn = tb ? tb.querySelector(".play") : null;
   if (btn) { const nb = btn.cloneNode(true); btn.replaceWith(nb); btn = nb; } else if (tb) { btn = document.createElement("button"); btn.className = "play"; tb.prepend(btn); }
   const icon = () => { if (btn) { btn.innerHTML = playing ? PAUSE : PLAY; btn.setAttribute("aria-label", playing ? "Pause" : "Play"); } };
-  const run = () => { if (timer || !seen || busy || !playing) return; const start = performance.now() - t0; last = -1e9; timer = d3.timer(() => { const e = performance.now() - start; t0 = e; if (e - last < every) return; last = e; tick(e); }); };
+  const run = () => { if (timer || busy || !playing) return; const start = performance.now() - t0; last = -1e9; timer = d3.timer(() => { const e = performance.now() - start; t0 = e; if (e - last < every) return; last = e; tick(e); }); };
   const halt = () => { if (timer) timer.stop(); timer = null; };
   const engage = () => { busy = true; halt(); clearTimeout(wake); wake = setTimeout(() => { busy = false; if (playing) run(); }, 2000); };
   const stop = () => { if (!btn) return engage(); playing = false; icon(); halt(); };
@@ -1450,22 +1450,22 @@ function idleLoop(sel, tick, every = 30, onPlay = null) {
   fig.addEventListener("pointermove", ev => { if (px !== null && Math.hypot(ev.clientX - px, ev.clientY - py) > 2) engage(); px = ev.clientX; py = ev.clientY; }, { passive: true });
   fig.addEventListener("pointerleave", () => { px = py = null; });
   ["pointerdown", "touchstart", "keydown"].forEach(ev => fig.addEventListener(ev, e => { if (btn && e.target.closest && e.target.closest(".play") === btn) return; stop(); }, { passive: true }));
-  new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; seen ? run() : halt(); }), { threshold: 0.15 }).observe(fig);
   LOOPS.push({ run: () => { busy = false; run(); }, halt: () => { busy = true; halt(); } });
   icon();
+  run();
 }
 const LOOPS = [];
 // Figures 4 and 8 step through their views and back while playing; any click, drag or key on the figure stops the tour until play is pressed
 function tour(wrap, segId, btnId, per) {
   const el = document.querySelector(wrap), btn = d3.select("#" + btnId); if (!el || btn.empty()) return; const fig = el.closest("figure") || el;
-  let playing = !reduceMotion, seen = false, timer = null, k = 0;
+  let playing = !reduceMotion, timer = null, k = 0;
   const icon = () => btn.html(playing ? PAUSE : PLAY).attr("aria-label", playing ? "Pause" : "Play");
   const step = () => { const bs = [...document.querySelectorAll(`#${segId} button`)]; if (bs.length < 2) return; const cur = bs.findIndex(b => b.classList.contains("on")); k++; const i = Math.round(pingpong(k, bs.length - 1)); if (i !== cur) bs[i].click(); };
-  const sync = () => { clearInterval(timer); timer = null; if (playing && seen) { const bs = [...document.querySelectorAll(`#${segId} button`)]; k = Math.max(0, bs.findIndex(b => b.classList.contains("on"))); timer = setInterval(step, per); } };
+  const sync = () => { clearInterval(timer); timer = null; if (playing) { const bs = [...document.querySelectorAll(`#${segId} button`)]; k = Math.max(0, bs.findIndex(b => b.classList.contains("on"))); timer = setInterval(step, per); } };
   btn.on("click", () => { playing = !playing; icon(); sync(); if (playing) step(); });
   ["pointerdown", "keydown", "wheel"].forEach(ev => fig.addEventListener(ev, e => { if (e.target.closest && e.target.closest("#" + btnId)) return; if (playing) { playing = false; icon(); sync(); } }, { passive: true }));
-  new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; sync(); }), { threshold: 0.2 }).observe(fig);
   icon();
+  sync();
 }
 const pingpong = (t, n) => { const k = t % (2 * n); return k <= n ? k : 2 * n - k; };
 function quietIllustrations() {
