@@ -862,3 +862,18 @@ body.qr-open { overflow: hidden; }
   .vid-pop { padding: 14px; }
   .vid-panel { padding: 12px; border-radius: 16px; }
 }
+
+
+/* Preview: swap rail (CONTENTS + QUICK LINKS) to the left side while keeping main widths */
+@media (min-width: 1101px) {
+  .layout {
+    grid-template-columns: minmax(0, 248px) minmax(0, 840px) !important;
+  }
+  .rail { grid-column: 1; grid-row: 1; }
+  main { grid-column: 2; grid-row: 1; }
+}
+
+/* Align FIGURE 1 flush with CONTENTS top in Figures with captions mode (override hidden h2 + figure 40px margin) */
+body.vis-only main > section:first-of-type > figure:first-of-type {
+  margin-top: 0 !important;
+}
