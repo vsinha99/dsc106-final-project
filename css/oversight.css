@@ -234,7 +234,7 @@ svg tspan.pk-cap { font-size: 12.5px; fill: #5f6368; }
 .view-seg button { font-size: 15px; font-weight: 450; line-height: 1; height: 36px; padding: 0 16px; }
 .rail-in { top: 84px !important; }
 body.vis-only main > .lede,
-body.vis-only main section > :not(h2:first-child):not(figure),
+body.vis-only main section > :not(figure),
 body.vis-only main section:not(:has(figure)),
 body.vis-only .toc-inline { display: none !important; }
 body.vis-only main > section:first-of-type { margin-top: 0 !important; }
