@@ -1493,9 +1493,9 @@ function loops() {
 // the dashboard: the opening illustration and all 14 figures on one screen, each drawn at article width and scaled into its cell,
 // live; a click opens one at full size with its controls, legend and caption
 function viewToggle() {
-  const MODES = innerWidth < 560 ? [["figures", "Figures"], ["article", "Article"]] : [["figures", "Figures with captions"], ["article", "Explorable article"]];
-  let mode = "figures";
-  try { const q = new URLSearchParams(location.search).get("view"); if (q === "article") mode = "article"; } catch (e) {}
+  const MODES = innerWidth < 560 ? [["article", "Article"], ["figures", "Figures"]] : [["article", "Explorable article"], ["figures", "Figures with captions"]];
+  let mode = "article";
+  try { const q = new URLSearchParams(location.search).get("view"); if (q === "figures") mode = "figures"; } catch (e) {}
   const apply = m => {
     document.body.classList.toggle("vis-only", m === "figures"); mode = m;
   };
