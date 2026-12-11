@@ -1494,8 +1494,8 @@ function loops() {
 // live; a click opens one at full size with its controls, legend and caption
 function viewToggle() {
   const MODES = innerWidth < 560 ? [["article", "Article"], ["figures", "Figures"]] : [["article", "Explorable article"], ["figures", "Figures with captions"]];
-  let mode = "figures";
-  try { const q = new URLSearchParams(location.search).get("view"); if (q === "article") mode = "article"; } catch (e) {}
+  let mode = "article";
+  try { const q = new URLSearchParams(location.search).get("view"); if (q === "figures") mode = "figures"; } catch (e) {}
   const apply = m => {
     document.body.classList.toggle("vis-only", m === "figures"); mode = m;
   };
@@ -1576,6 +1576,30 @@ function overviewVideo() {
   draw();
 }
 overviewVideo();
+/* Exact Claude film8.js wall: pre-rendered in HTML for instant first paint; JS only manages responsive scale + offscreen pause */
+function heroWall() {
+  const host = document.getElementById("hero-wall");
+  const stage = document.getElementById("hero-stage");
+  const canvas = document.getElementById("hero-canvas");
+  if (stage && canvas) {
+    const BASE_W = 1136;
+    const fit = () => {
+      const w = stage.clientWidth;
+      if (!w) return;
+      const s = w / BASE_W;
+      canvas.style.transform = `scale(${s})`;
+      stage.style.borderRadius = Math.max(10, Math.round(20 * s)) + "px";
+    };
+    fit();
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(fit).observe(stage);
+    addEventListener("resize", fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    if (host && typeof IntersectionObserver !== "undefined") {
+      new IntersectionObserver(es => es.forEach(e => host.classList.toggle("hw-paused", !e.isIntersecting)), { threshold: 0 }).observe(stage);
+    }
+  }
+}
+
 
 function topShare() {
   const btn = document.getElementById("top-share");
@@ -1596,5 +1620,5 @@ function topShare() {
 
 Promise.all([d3.json("data/oversight.json"), d3.json("vendor/countries-50m.json"), d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").catch(() => null)]).then(([data, w50, states]) => {
   Object.assign(D, data); D.w50 = w50; D.states = states; derive();
-  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), lawTable, toc, loops, viewToggle, qrCode, topShare].forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  [hero, () => responsive("#timeline-wrap", timeline), () => F1.init(), () => SAT.init(), () => CLU.init(), () => F2.init(), () => F3.init(), () => CHIP.init(), () => F4.init(), () => F5A.init(), () => F5.init(), () => F6.init(), () => F7.init(), heroWall, lawTable, toc, loops, viewToggle, qrCode, topShare].forEach(f => { try { f(); } catch (e) { console.error(e); } });
 });
